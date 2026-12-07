@@ -172,6 +172,30 @@
     .val-timer { color: var(--text-main); }
     .val-timer.warn { color: var(--danger); animation: pulseText 0.6s infinite; }
 
+    /* 生命值：三颗爱心 */
+    .hud-lives { min-width: 82px; }
+    .hud-hearts {
+      display: inline-flex;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 17px;
+      line-height: 1;
+    }
+    .heart {
+      display: inline-block;
+      color: #ef4f5f;
+      text-shadow: 0 0 7px rgba(239, 79, 95, 0.6);
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+    .heart.lost { color: #2c3740; text-shadow: none; }
+    .heart.breaking { animation: heartBreak 1.1s ease-out; }
+    @keyframes heartBreak {
+      0% { transform: scale(1.6); color: #ff8090; text-shadow: 0 0 14px #ff5060; }
+      35% { transform: scale(0.75) rotate(-14deg); }
+      60% { transform: scale(1.1) rotate(8deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
     .hud-od {
       display: flex;
       flex-direction: column;
@@ -539,6 +563,42 @@
     .lens-offer.sold { opacity: 0.25; pointer-events: none; }
     .lens-offer.cant-afford { opacity: 0.55; }
 
+    /* 镜片库存（颜色模组收藏，装配免费） */
+    .lens-stash {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 5px 8px;
+      border: 1px dashed var(--border-hi);
+      border-radius: 7px;
+      background: #0d1318;
+      transition: all 0.12s;
+    }
+    .lens-stash.lens-over { border-color: var(--cyan); background: rgba(92, 225, 230, 0.14); }
+    .lens-stash-empty { font-size: 10.5px; color: var(--text-muted); }
+    .lens-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-card);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: grab;
+    }
+    .lens-chip:hover { border-color: var(--cyan); background: var(--bg-card-hover); }
+    .lens-chip.selected { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+    .lens-count {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
     /* 协议商品 */
     .shop-proto-list {
       display: flex;
@@ -812,6 +872,24 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
     }
+    .modal-cards.four { grid-template-columns: repeat(4, 1fr); }
+    .modal-box.wide { max-width: 1000px; }
+    .modal-hearts { font-size: 26px; letter-spacing: 6px; text-align: center; }
+    .school-legend {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+    .school-legend div {
+      background: #151d24;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .school-legend b { color: var(--text-main); }
     .choice-card {
       background: var(--bg-card);
       border: 1.5px solid var(--border-hi);
@@ -934,7 +1012,12 @@
     <header id="top-hud">
       <div class="hud-brand">
         <span class="hud-brand-title">UNKNOWN PROTOCOL</span>
-        <span class="hud-stage" id="hud-stage-label">大关 1 · 小关 1/3</span>
+        <span class="hud-stage" id="hud-stage-label">大关 1/5 · 小关 1/3</span>
+      </div>
+
+      <div class="hud-pill hud-lives" title="生命值：未达标扣 1 条命并重打本关，归零则本局失败">
+        <span class="hud-pill-label">生命</span>
+        <span class="hud-hearts" id="hud-hearts"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></span>
       </div>
 
       <div class="hud-score-wrap">
@@ -990,6 +1073,7 @@
           <span class="tele-divider"></span>
           <span id="tele-advice">观察传送带拓扑，拖拽机器人布局后启动产线</span>
           <span class="tele-links">
+            <span data-proto-versions></span>
             <a href="../../index.html">← 原型列表 Hub</a>
             <a href="https://github.com/fyh828/protos/blob/main/ideas/unknown-protocol-ii/DESIGN.md" target="_blank" rel="noopener">DESIGN.md</a>
           </span>
@@ -1035,12 +1119,20 @@
     };
     const BASE_COLOR_KEYS = ["R", "Y", "B"];
 
-    // 3大关 x 3小关 = 9关分数目标（支持无尽模式 ×2.6 递增）
+    // 5大关 x 3小关 = 15关分数目标（通关后可进入无尽模式，每关 ×2.6 递增）
     const STAGE_TARGETS = [
-      [350, 900, 2200],
-      [5500, 14000, 36000],
-      [95000, 260000, 750000],
+      [350, 900, 2000],
+      [4500, 8500, 15000],
+      [32000, 70000, 150000],
+      [350000, 800000, 2e6],
+      [5e6, 1e7, 2.2e7],
     ];
+    const TOTAL_ACTS = STAGE_TARGETS.length;
+    const MAX_LIVES = 3;
+    const LENS_PRICE = 6;
+    // 回环总线（大关5）：回流管道运输时间与回流增压
+    const RING_TRANSIT = 1.6;
+    const RING_POWER = 1.25;
 
     // 7种职能鲜明的机器人
     const ROBOT_TYPES = {
@@ -1049,21 +1141,21 @@
         role: "供给", chambers: 0, patience: 0, reach: 66,
         interval: [1.15, 0.78, 0.52], powerMult: [1.0, 1.45, 2.15],
         color: "#69d2a3",
-        desc: "定时向覆盖的传送带注入卡牌（双轨位会交替双轨出牌）。0镜片高万能(35%)；1镜片主产该色(75%)；2镜片直出复合色(40%)；3镜片全光谱复合(50%)。"
+        desc: "定时向覆盖的传送带注入卡牌（双轨位会交替双轨出牌）。0镜片出万能牌(35%)；1镜片主产该色(80%)；2镜片直出复合色(40%)；3镜片全光谱复合(50%)。"
       },
       turret: {
         id: "turret", name: "快枪手", short: "快枪", icon: "🔫", cost: 10,
         role: "高频输出", chambers: 2, patience: 0.75, reach: 66,
-        reload: [0.45, 0.34, 0.25], levelMult: [1.0, 2.0, 3.8],
+        reload: [0.45, 0.34, 0.25], levelMult: [1.0, 2.0, 3.8], normalMult: 1.0,
         color: "#f59d56",
-        desc: "2弹仓、极速装填但耐心极低(0.75s)。上游抢牌猛，配对打出2.2×爆发；耐心耗尽会盲抓杂色哑火(0.45×)。"
+        desc: "2弹仓、极速装填但耐心极低(0.75s)。戴镜片时挑同色牌打出2.2×爆发，耐心耗尽会盲抓杂色哑火(0.45×)；不戴镜片则来牌就抓：碰巧同色照样爆发，凑不上打1.0×常规射击（不会哑火）。"
       },
       cannon: {
         id: "cannon", name: "重型爆发炮", short: "重炮", icon: "💥", cost: 16,
         role: "三连核爆", chambers: 3, patience: 2.6, reach: 92,
-        reload: [0.65, 0.50, 0.38], levelMult: [1.0, 2.1, 4.2],
+        reload: [0.65, 0.50, 0.38], levelMult: [1.0, 2.1, 4.2], normalMult: 1.5,
         color: "#ef5b6c",
-        desc: "3弹仓宽视野高耐心(2.6s)。3同色超级爆发4.8×并附带色效：红(×1.8穿核)、黄(带面每张卡+18%)、蓝(克隆3连发)，复合色叠加双效！"
+        desc: "3弹仓宽视野高耐心(2.6s)。3同色超级爆发4.8×并附带色效：红(×1.8穿核)、黄(带面每张卡+18%)、蓝(克隆3连发)，复合色叠加双效！不戴镜片时来牌就抓：碰巧同色照样爆发，凑不上打1.5×常规射击。"
       },
       relay: {
         id: "relay", name: "中继增幅机", short: "增幅", icon: "⚡", cost: 12,
@@ -1077,7 +1169,7 @@
         role: "合成大核", chambers: 2, patience: 1.8, reach: 72,
         reload: [0.55, 0.42, 0.32], fuseMult: [2.0, 2.8, 4.0],
         color: "#c785f5",
-        desc: "抓取2张同色牌融合成1张超强万能牌((P1+P2)×2.0/2.8/4.0)吐回下游供重炮终结！失去耐心拿错牌仅吐出8威力的次品。"
+        desc: "抓取2张同色牌融合成1张超强万能牌((P1+P2)×2.0/2.8/4.0)吐回下游供重炮终结！失去耐心拿错牌仅吐出8威力的次品。不戴镜片时任意两张都融合：碰巧同色按正常倍率，凑不上倍率减半（常规融合）。"
       },
       painter: {
         id: "painter", name: "染色分拣机", short: "染色", icon: "🎨", cost: 12,
@@ -1116,15 +1208,28 @@
       },
       prism_core: {
         id: "prism_core", name: "棱镜精通", cost: 21, tag: "复合光谱",
-        desc: "所有复合色卡牌（橙/绿/紫）的初始威力与复合爆发评分额外 ×2.4。"
+        desc: "所有复合色卡牌（橙/绿/紫）的初始威力与复合爆发评分额外 ×2.4。",
+        school: "composite"
       },
       achromatic: {
-        id: "achromatic", name: "纯白协议", cost: 20, tag: "无色极简",
-        desc: "未装配任何颜色镜片（0镜片）的机器人威力 ×2.8 且攻速 ×2.8。"
+        id: "achromatic", name: "纯白协议", cost: 20, tag: "无色常规",
+        desc: "未装镜片的机器人速度 ×1.4；其常规射击、常规融合与万能齐射威力 ×2.0；无镜片产牌工的万能牌率升至 60%。",
+        school: "colorless"
+      },
+      mono_focus: {
+        id: "mono_focus", name: "单色专精", cost: 20, tag: "单色构筑",
+        desc: "只戴 1 片镜片的产牌工/射手/融合机：场上每有 1 台戴同色单镜片的机器人（含自己），威力 +15%，最高 ×2.2（8 台封顶）。",
+        school: "mono"
+      },
+      tri_rotation: {
+        id: "tri_rotation", name: "三色轮转", cost: 20, tag: "异色分工",
+        desc: "过去 6 秒内全队每打出过一种基础色的爆发（复合色计两种成分），射手与融合机威力 ×1.4；红黄蓝齐全时 ×2.74。",
+        school: "multi"
       },
       wild_split: {
         id: "wild_split", name: "万能裂变", cost: 20, tag: "万能循环",
-        desc: "触发纯万能齐射时，额外在传送带上复制并吐出 1 张同等威力的万能牌。"
+        desc: "触发纯万能齐射时，额外在传送带上复制并吐出 1 张同等威力的万能牌。",
+        school: "colorless"
       },
       mint_frenzy: {
         id: "mint_frenzy", name: "回收狂潮", cost: 18, tag: "经济滚雪",
@@ -1141,39 +1246,53 @@
     };
     const PROTOCOL_KEYS = Object.keys(PROTOCOLS);
 
-    // 3套开局蓝图
+    // 4套开局蓝图：各自指向一种颜色构筑（开局镜片 ≤3 片，没有复合色）
     const BLUEPRINTS = [
       {
-        id: "standard", tag: "均衡上手", name: "标准工坊",
-        desc: "开局配备 1 台红黄产牌工 + 1 台红黄快枪手 + $22 充裕启动资金。自由探索水多了加面的扩张节奏。",
-        foot: "起始资金 $22 · 2 台基础机器人",
+        id: "standard", tag: "自由构筑", name: "标准工坊",
+        desc: "1 台无镜片产牌工 + 1 台无镜片快枪手 + $20，并赠送 2 片异色镜片放在库存里：分装两台走单色/异色，同装一台起步复合，或者干脆不用。",
+        foot: "起始资金 $20 · 赠 2 片异色镜片",
         setup: () => {
-          state.gold = 22;
-          deployInitialRobot("printer", 0, ["R", "Y"]);
-          deployInitialRobot("turret", 2, ["R", "Y"]);
+          state.gold = 20;
+          deployInitialRobot("printer", 0, []);
+          deployInitialRobot("turret", 2, []);
+          const c1 = randPick(BASE_COLOR_KEYS);
+          const c2 = randPick(BASE_COLOR_KEYS.filter(c => c !== c1));
+          state.lensStash = [c1, c2];
         }
       },
       {
-        id: "mono_red", tag: "纯色精炼", name: "纯色精炼厂",
-        desc: "开局即带 1 台红产牌工 + 1 台红染色分拣机 + 1 台红重型爆发炮 + $16。体验零杂色干扰的暴力三连核爆。",
-        foot: "起始资金 $16 · 产牌 + 染色 + 重炮",
+        id: "mono_red", tag: "单色构筑", name: "纯色精炼厂",
+        desc: "1 台红产牌工 + 1 台红染色分拣机 + 1 台红重炮 + $12。整条线只认红色：零杂色干扰的三连核爆，之后围绕同一种颜色少而精地收集镜片。",
+        foot: "起始资金 $12 · 3 片红镜片",
         setup: () => {
-          state.gold = 16;
+          state.gold = 12;
           deployInitialRobot("printer", 0, ["R"]);
           deployInitialRobot("painter", 1, ["R"]);
           deployInitialRobot("cannon", 3, ["R"]);
         }
       },
       {
-        id: "amp_fusion", tag: "加工养核", name: "增幅加工线",
-        desc: "开局配备 1 台红黄产牌工 + 1 台增幅机 + 1 台融合加工机 + 1 台快枪手 + $18。专精把一张牌层层翻倍再引爆！",
-        foot: "起始资金 $18 · 产牌 + 增幅 + 融合 + 快枪",
+        id: "tri_split", tag: "异色分工", name: "三色分工线",
+        desc: "1 台无镜片产牌工 + 红/黄/蓝快枪手各 1 台 + $10。三把枪各拿各的颜色，入口来的每张牌都有人要，几乎不会急躁哑火。",
+        foot: "起始资金 $10 · 红黄蓝各 1 片镜片",
         setup: () => {
-          state.gold = 18;
-          deployInitialRobot("printer", 0, ["R", "Y"]);
-          deployInitialRobot("relay", 1, ["R", "Y"]);
-          deployInitialRobot("fuser", 5, ["R", "Y"]);
-          deployInitialRobot("turret", 7, ["R", "Y"]);
+          state.gold = 10;
+          deployInitialRobot("printer", 0, []);
+          deployInitialRobot("turret", 1, ["R"]);
+          deployInitialRobot("turret", 2, ["Y"]);
+          deployInitialRobot("turret", 3, ["B"]);
+        }
+      },
+      {
+        id: "achromatic_line", tag: "无色常规", name: "无色万能线",
+        desc: "无镜片的产牌工 + 融合机 + 快枪手 + $16。不戴镜片的机器人来牌就抓：碰巧同色照样爆发，凑不上打常规射击；融合机把杂牌熔成万能牌，凑出万能齐射。",
+        foot: "起始资金 $16 · 0 片镜片",
+        setup: () => {
+          state.gold = 16;
+          deployInitialRobot("printer", 0, []);
+          deployInitialRobot("fuser", 1, []);
+          deployInitialRobot("turret", 2, []);
         }
       }
     ];
@@ -1248,6 +1367,11 @@
         paint() { if (!throttled("paint", 65)) tone(540, 0.055, "triangle", 0.045, 680); },
         coin() { if (!throttled("coin", 75)) { tone(987, 0.07, "sine", 0.055); tone(1318, 0.09, "sine", 0.05, null, 0.04); } },
         misfire() { if (!throttled("misfire", 110)) tone(175, 0.11, "sawtooth", 0.05, 115); },
+        normal() { if (!throttled("normal", 90)) tone(300, 0.06, "square", 0.025, 260); },
+        heartLost() {
+          tone(392, 0.16, "triangle", 0.09, 330);
+          tone(262, 0.30, "sawtooth", 0.06, 196, 0.14);
+        },
         burst(colorKey, isSuper) {
           if (throttled("burst_" + colorKey, 65)) return;
           const baseFreq = { R: 220, Y: 392, B: 523, O: 293, G: 440, P: 349, W: 660 }[colorKey] || 330;
@@ -1358,24 +1482,27 @@
       { id: 17, x: 220, y: 526, act: 3 },
       { id: 18, x: 912, y: 342, act: 3 },
       { id: 19, x: 912, y: 424, act: 3 },
+
+      // Act 4: +6个工位（Row 5 的4个 + 左弯道外侧2个），同时 Row 4 (id 14..17) 自动升级为第三排双轨共享位！
+      { id: 20, x: 220, y: 666, act: 4 },
+      { id: 21, x: 400, y: 666, act: 4 },
+      { id: 22, x: 580, y: 666, act: 4 },
+      { id: 23, x: 760, y: 666, act: 4 },
+      { id: 24, x: 54, y: 494, act: 4 },
+      { id: 25, x: 54, y: 570, act: 4 },
+    ];
+
+    // 每个大关的传送带折点：1 一字线 → 2 S折返 → 3 三层蛇形 → 4 四层蛇形 → 5 四层 + 回环总线
+    const BELT_POINTS = [
+      { x: 860, y: 140 }, { x: 120, y: 140 },
+      { x: 120, y: 300 }, { x: 860, y: 300 },
+      { x: 860, y: 460 }, { x: 120, y: 460 },
+      { x: 120, y: 600 }, { x: 860, y: 600 },
     ];
 
     function buildBeltTopology(act) {
-      let pts;
-      if (act === 1) {
-        pts = [{ x: 860, y: 140 }, { x: 120, y: 140 }];
-      } else if (act === 2) {
-        pts = [
-          { x: 860, y: 140 }, { x: 120, y: 140 },
-          { x: 120, y: 300 }, { x: 860, y: 300 }
-        ];
-      } else {
-        pts = [
-          { x: 860, y: 140 }, { x: 120, y: 140 },
-          { x: 120, y: 300 }, { x: 860, y: 300 },
-          { x: 860, y: 460 }, { x: 120, y: 460 }
-        ];
-      }
+      const tiers = Math.min(4, act);
+      const pts = BELT_POINTS.slice(0, tiers * 2);
 
       const segments = [];
       let acc = 0;
@@ -1397,12 +1524,44 @@
         // 中段副入口位于 Tier 2 拐点 (120, 300)，距离 s = 740 + 160 = 900
         feeders.push({ x: 120, y: 300, s: 912, label: "副入口" });
       }
+      if (act >= 4) {
+        // 三号入口位于 Tier 4 拐点 (120, 600)，距离 s = 2540 + 140 = 2680
+        feeders.push({ x: 120, y: 600, s: 2692, label: "三号入口" });
+      }
       const endPt = pts[pts.length - 1];
+      // 回环总线（大关5起）：末端 → 右侧回流管道 → 主入口，管道内的牌不可被机器人处理
+      const ring = act >= 5
+        ? { path: [{ x: endPt.x + 26, y: endPt.y }, { x: 946, y: endPt.y }, { x: 946, y: 140 }, { x: 884, y: 140 }] }
+        : null;
+      if (ring) {
+        let len = 0;
+        for (let i = 0; i < ring.path.length - 1; i++) {
+          len += Math.hypot(ring.path[i + 1].x - ring.path[i].x, ring.path[i + 1].y - ring.path[i].y);
+        }
+        ring.len = len;
+      }
       return {
         act, pts, segments, totalLen: acc,
         feeders,
+        ring,
+        h: tiers >= 4 ? 720 : LOGICAL_H,
         recycler: { x: endPt.x, y: endPt.y, s: acc }
       };
+    }
+
+    function ringPosAt(ring, t) {
+      // t: 0..1 沿回流管道的位置
+      let d = Math.max(0, Math.min(1, t)) * ring.len;
+      for (let i = 0; i < ring.path.length - 1; i++) {
+        const a = ring.path[i], b = ring.path[i + 1];
+        const l = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d <= l || i === ring.path.length - 2) {
+          const k = l > 0 ? Math.min(1, d / l) : 0;
+          return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+        }
+        d -= l;
+      }
+      return ring.path[ring.path.length - 1];
     }
 
     function beltPosAt(topo, s) {
@@ -1471,10 +1630,15 @@
 
     const state = {
       phase: "SETUP", // "SETUP" | "RUN" | "MODAL"
-      act: 1,         // 1..3 (无限模式保持3级全展开拓扑)
+      act: 1,         // 1..5 (无限模式保持大关5的回环拓扑)
       subRound: 1,    // 1..3
       totalRound: 1,
       endless: false,
+      lives: MAX_LIVES,
+      heartBreakIdx: -1, // 刚刚碎掉的爱心（播放动画用）
+      lensStash: [],  // 镜片库存：已拥有、尚未装配的颜色模组
+      pipeCards: [],  // 回环总线管道中运输的卡牌
+      triLast: { R: -99, Y: -99, B: -99 }, // 三色轮转：每种基础色最近一次爆发的时间
       targetScore: 350,
       score: 0,
       roundTimeLeft: ROUND_DURATION,
@@ -1530,20 +1694,8 @@
 
     function createRobot(typeId, vision = null, level = 1) {
       const def = ROBOT_TYPES[typeId];
-      let v = vision ? [...vision] : [];
-      if (!vision) {
-        // 默认给商店生成的机器人随机配 1~2 片镜片（少数为0镜片供无色流）
-        const roll = Math.random();
-        if (roll < 0.14) {
-          v = [];
-        } else if (roll < 0.72) {
-          v = [randPick(BASE_COLOR_KEYS)];
-        } else {
-          const c1 = randPick(BASE_COLOR_KEYS);
-          const others = BASE_COLOR_KEYS.filter(c => c !== c1);
-          v = unionVision([c1], [randPick(others)]);
-        }
-      }
+      // 商店机器人一律不带镜片：颜色模组（镜片）只来自镜片货架与开局赠送，由玩家决定往哪种颜色构筑
+      const v = vision ? [...vision] : [];
       return {
         id: nextEntityId++,
         type: typeId,
@@ -1618,11 +1770,11 @@
         });
       }
 
-      // 2个颜色镜片商品（不同颜色，$6）
+      // 2个颜色镜片商品（不同颜色）：镜片是唯一的颜色模组来源
       const shuffledColors = [...BASE_COLOR_KEYS].sort(() => Math.random() - 0.5);
       const lensOffers = [
-        { color: shuffledColors[0], price: 6, sold: false },
-        { color: shuffledColors[1], price: 6, sold: false },
+        { color: shuffledColors[0], price: LENS_PRICE, sold: false },
+        { color: shuffledColors[1], price: LENS_PRICE, sold: false },
       ];
 
       // 2个未拥有的核心协议商品
@@ -1717,28 +1869,52 @@
       renderAllUI();
     }
 
+    function getSourceLensColor(source) {
+      if (!source) return null;
+      if (source.kind === "shop-lens") return state.shop.lenses[source.idx]?.color || null;
+      if (source.kind === "stash-lens") return state.lensStash[source.idx] || null;
+      return null;
+    }
+
     // 执行拖放/点击目标落地（统一核心事务）
     function executePlacement(source, target) {
       if (state.phase !== "SETUP") return false;
 
-      // 1) 镜片装配
-      if (source.kind === "shop-lens") {
-        const offer = state.shop.lenses[source.idx];
-        if (!offer || offer.sold) return false;
+      // 1) 镜片：装配到机器人，或（商店镜片）买入库存
+      if (source.kind === "shop-lens" || source.kind === "stash-lens") {
+        const fromShop = source.kind === "shop-lens";
+        const offer = fromShop ? state.shop.lenses[source.idx] : null;
+        const color = getSourceLensColor(source);
+        if (!color || (offer && offer.sold)) return false;
+        if (fromShop && state.gold < offer.price) {
+          showToast("资金不足！");
+          return false;
+        }
+        if (target.kind === "stash") {
+          if (!fromShop) return false;
+          state.gold -= offer.price;
+          offer.sold = true;
+          state.lensStash.push(color);
+          Sound.lens();
+          showToast(`「${COLORS[color].name}色镜片」已收入库存，可随时免费装配`);
+          renderAllUI();
+          return true;
+        }
         let dstRobot = null;
         if (target.kind === "slot") dstRobot = state.placed[target.slotId];
         if (target.kind === "bench") dstRobot = state.bench[target.benchIdx];
         if (!dstRobot) {
-          showToast("请将颜色镜片拖放到已有机器人身上");
+          showToast(fromShop ? "请将镜片拖到机器人身上，或拖进「镜片库存」收藏" : "请将镜片拖放到已有机器人身上");
           return false;
         }
-        if (state.gold < offer.price) {
-          showToast("资金不足！");
-          return false;
-        }
-        if (applyLensToRobot(offer.color, dstRobot)) {
-          state.gold -= offer.price;
-          offer.sold = true;
+        if (applyLensToRobot(color, dstRobot)) {
+          if (fromShop) {
+            state.gold -= offer.price;
+            offer.sold = true;
+          } else {
+            state.lensStash.splice(source.idx, 1);
+            if (state.selectedAction && state.selectedAction.kind === "stash-lens") state.selectedAction = null;
+          }
           renderAllUI();
           return true;
         }
@@ -1750,6 +1926,7 @@
         sellRobotFromSource(source);
         return true;
       }
+      if (target.kind === "stash") return false;
 
       // 3) 获取来源机器人
       let srcRobot = null;
@@ -1870,7 +2047,8 @@
       return common.some(c => pParts.includes(c));
     }
 
-    function resolveMagazine(chambers) {
+    // lensless: 无镜片机器人不挑牌（来什么抓什么），但抓到的牌真实颜色能凑上时照样爆发；凑不上按「常规」结算而不是杂色哑火
+    function resolveMagazine(chambers, lensless = false) {
       const allWild = chambers.every(c => c.color === "W");
       if (allWild) return { kind: "WILD_SWEEP", color: "W" };
 
@@ -1880,7 +2058,7 @@
         const parts = COLORS[ch.color].parts;
         common = common.filter(c => parts.includes(c));
       }
-      if (common.length === 0) return { kind: "MISFIRE", color: null };
+      if (common.length === 0) return lensless ? { kind: "NORMAL", color: null } : { kind: "MISFIRE", color: null };
       const resolvedColor = common.length === 2 ? getCompositeFromPair(common[0], common[1]) : common[0];
       return {
         kind: chambers.length >= 3 ? "SUPER_BURST" : "BURST",
@@ -1906,34 +2084,47 @@
           break;
         }
       }
-      if (chosenS === null) return false;
+      if (chosenS === null) return null;
 
       const cDef = COLORS[colorKey];
       let p = customPower !== null ? customPower : cDef.basePower * getOverdriveMult() * powerMult;
       if (cDef.parts.length === 2 && hasProto("prism_core") && customPower === null) {
         p *= 2.4;
       }
-      state.cards.push({
+      const card = {
         id: nextEntityId++,
         s: chosenS,
         color: colorKey,
         power: Math.max(1, p),
         buffedKeys: {},
         loops: extraLoops,
+        ringed: false, // 回环总线：是否已用掉免费回流的一圈
         flash: 0.35,
-      });
+      };
+      state.cards.push(card);
       logEvent("prod");
-      return true;
+      return card;
+    }
+
+    // 融合产物（融合机 / 万能裂变吐出的万能牌）带「已融合」标记：可以被射手打出，但不能再被融合机融合
+    function spawnFusedCard(s, power, inheritedKeys = null) {
+      const card = trySpawnCard(s, "W", 1.0, power);
+      if (card) {
+        card.fused = true;
+        if (inheritedKeys) card.buffedKeys = inheritedKeys;
+      }
+      return card;
     }
 
     function choosePrinterCard(vision) {
       const r = Math.random();
       if (vision.length === 0) {
-        if (r < 0.35) return { color: "W", pMult: 1.5 };
+        const wildChance = hasProto("achromatic") ? 0.60 : 0.35;
+        if (r < wildChance) return { color: "W", pMult: 1.5 };
         return { color: randPick(BASE_COLOR_KEYS), pMult: 1.0 };
       }
       if (vision.length === 1) {
-        if (r < 0.75) return { color: vision[0], pMult: 1.0 };
+        if (r < 0.80) return { color: vision[0], pMult: 1.0 };
         const others = BASE_COLOR_KEYS.filter(c => c !== vision[0]);
         return { color: randPick(others), pMult: 1.0 };
       }
@@ -2006,6 +2197,45 @@
       state.rings.push({ x, y, color, maxR, t: 0, dur: 0.34 });
     }
 
+    // 末端回收：动力能量 + 每第2张 $1（noEnergy: 回环管道堵塞时直接回收，能量已在回流站给过）
+    function recycleCardAtEnd(colorKey, noEnergy = false) {
+      state.endRecyclerCounter++;
+      logEvent("rec");
+      state.runStats.cardsProcessed++;
+      if (!noEnergy) addOverdriveEnergy(COLORS[colorKey].parts.length === 2 ? 14 : 10);
+      if (state.endRecyclerCounter % 2 === 0) {
+        state.gold += 1;
+        Sound.coin();
+        spawnFloatText(state.topo.recycler.x, state.topo.recycler.y - 12, "+$1", "#f5b841", 11);
+      }
+    }
+
+    // 单色专精：只戴 1 片镜片的机器人，按场上同色单镜片机器人数加成（开跑时缓存）
+    function computeMonoFocusMult(robot) {
+      if (!hasProto("mono_focus") || robot.vision.length !== 1) return 1.0;
+      const c = robot.vision[0];
+      let n = 0;
+      for (const slot of getActiveSlots()) {
+        const r = state.placed[slot.id];
+        if (r && r.vision.length === 1 && r.vision[0] === c) n++;
+      }
+      return Math.min(2.2, 1 + 0.15 * n);
+    }
+
+    // 三色轮转：过去 6 秒内打出过爆发的基础色数量
+    function getTriRotationCount() {
+      let k = 0;
+      for (const c of BASE_COLOR_KEYS) if (state.simTime - state.triLast[c] <= 6) k++;
+      return k;
+    }
+    function getTriRotationMult() {
+      return hasProto("tri_rotation") ? Math.pow(1.4, getTriRotationCount()) : 1.0;
+    }
+    function recordTriBurst(colorKey) {
+      if (!colorKey || colorKey === "W") return;
+      for (const p of COLORS[colorKey].parts) state.triLast[p] = state.simTime;
+    }
+
     // 核心：每帧步进模拟
     function stepSimulation(dt) {
       state.simTime += dt;
@@ -2035,28 +2265,55 @@
         if (card.flash > 0) card.flash = Math.max(0, card.flash - dt);
 
         if (card.s >= state.topo.totalLen) {
+          // 回环总线（大关5）：第一次抵达末端的牌，回流站提取动力能量后送入回流管道
+          if (state.topo.ring && !card.ringed && state.pipeCards.length < 14) {
+            addOverdriveEnergy(COLORS[card.color].parts.length === 2 ? 14 : 10);
+            state.pipeCards.push({ color: card.color, power: card.power * RING_POWER, loops: card.loops, fused: card.fused, buffedKeys: card.buffedKeys, t: 0 });
+            continue;
+          }
           // 抵达末端回收机
           if (hasProto("loopback") && card.loops < 5 && Math.random() < 0.45) {
-            if (trySpawnCard(8, card.color, 1.0, card.power * 1.8, card.loops + 1)) {
+            const back = trySpawnCard(8, card.color, 1.0, card.power * 1.8, card.loops + 1);
+            if (back) {
+              back.ringed = card.ringed;
+              back.fused = card.fused;
+              back.buffedKeys = card.buffedKeys; // 增幅机对同一张牌只增幅一次，回流不重置
               spawnRing(state.topo.recycler.x, state.topo.recycler.y, "#5ce1e6", 32);
               spawnRing(state.topo.feeders[0].x, state.topo.feeders[0].y, "#5ce1e6", 28);
               continue;
             }
           }
-          state.endRecyclerCounter++;
-          logEvent("rec");
-          state.runStats.cardsProcessed++;
-          addOverdriveEnergy(COLORS[card.color].parts.length === 2 ? 14 : 10);
-          if (state.endRecyclerCounter % 2 === 0) {
-            state.gold += 1;
-            Sound.coin();
-            spawnFloatText(state.topo.recycler.x, state.topo.recycler.y - 12, "+$1", "#f5b841", 11);
-          }
+          recycleCardAtEnd(card.color);
         } else {
           survivors.push(card);
         }
       }
       state.cards = survivors;
+
+      // 2b) 回流管道：运输结束后从主入口重新上带（+25% 威力），入口堵塞超过 1 秒则直接回收
+      if (state.pipeCards.length > 0) {
+        const stillInPipe = [];
+        for (const pc of state.pipeCards) {
+          pc.t += dt;
+          if (pc.t >= RING_TRANSIT) {
+            const back = trySpawnCard(8, pc.color, 1.0, pc.power, pc.loops);
+            if (back) {
+              back.ringed = true;
+              back.fused = pc.fused;
+              back.buffedKeys = pc.buffedKeys || {};
+              back.flash = 0.5;
+              spawnRing(state.topo.feeders[0].x, state.topo.feeders[0].y, "#5ce1e6", 26);
+              continue;
+            }
+            if (pc.t >= RING_TRANSIT + 1.0) {
+              recycleCardAtEnd(pc.color, true);
+              continue;
+            }
+          }
+          stillInPipe.push(pc);
+        }
+        state.pipeCards = stillInPipe;
+      }
 
       // 3) 依次处理所有已部署的机器人（按工位ID顺序确定性执行）
       const activeSlots = getActiveSlots();
@@ -2082,10 +2339,10 @@
       const def = ROBOT_TYPES[robot.type];
       const lvIdx = robot.level - 1;
       const dual = isDualReachSlot(state.topo, slot);
+      const lensless = robot.vision.length === 0;
       const speedMult = (dual && hasProto("dual_sync") ? 1.35 : 1.0) *
-                        (robot.vision.length === 0 && hasProto("achromatic") ? 2.8 : 1.0);
-      const powerMult = (dual && hasProto("dual_sync") ? 1.75 : 1.0) *
-                        (robot.vision.length === 0 && hasProto("achromatic") ? 2.8 : 1.0);
+                        (lensless && hasProto("achromatic") ? 1.4 : 1.0);
+      const powerMult = (dual && hasProto("dual_sync") ? 1.75 : 1.0) * (robot.monoMult || 1.0);
 
       if (robot.fireFlash > 0) robot.fireFlash = Math.max(0, robot.fireFlash - dt);
       if (robot.recoil > 0) robot.recoil = Math.max(0, robot.recoil - dt);
@@ -2230,10 +2487,12 @@
       let anyPickupCandidate = null;
       let bestDist = Infinity;
       let bestAnyDist = Infinity;
+      const isFuser = robot.type === "fuser";
 
       for (const cov of covs) {
         for (let i = 0; i < state.cards.length; i++) {
           const card = state.cards[i];
+          if (isFuser && card.fused) continue; // 融合产物不能再融合，融合机直接放行
           if (card.s >= cov.sStart && card.s <= cov.sEnd) {
             anyInVision = true;
             const d = Math.abs(card.s - cov.sMid);
@@ -2250,6 +2509,15 @@
             }
           }
         }
+      }
+
+      // 无镜片（常规模式）：不挑牌、不耗耐心，抓取区内有万能牌优先拿万能牌，否则最近的牌立刻抓
+      if (lensless) {
+        const pick = pickupCandidate || anyPickupCandidate;
+        if (pick) {
+          grabCardIntoChamber(robot, slot, pick.idx, perceiveCard(robot.vision, pick.card), def.reload[lvIdx]);
+        }
+        return;
       }
 
       // 如果有想拿的匹配牌 -> 立刻抓走
@@ -2278,7 +2546,7 @@
     function grabCardIntoChamber(robot, slot, cardIdx, perceived, reloadBase) {
       const card = state.cards.splice(cardIdx, 1)[0];
       const pos = beltPosAt(state.topo, card.s);
-      robot.chambers.push({ color: card.color, power: card.power, perceived });
+      robot.chambers.push({ color: card.color, power: card.power, perceived, buffedKeys: card.buffedKeys });
       robot.reloadTimer = reloadBase;
       robot.patienceTimer = robot.maxPatience;
       robot.impatient = false;
@@ -2291,36 +2559,58 @@
     function fireMultiChamberRobot(robot, slot, covs, powerMult) {
       const def = ROBOT_TYPES[robot.type];
       const lvIdx = robot.level - 1;
-      const res = resolveMagazine(robot.chambers);
+      const lensless = robot.vision.length === 0;
+      const achroMult = lensless && hasProto("achromatic") ? 2.0 : 1.0;
+      const res = resolveMagazine(robot.chambers, lensless);
       const sumP = robot.chambers.reduce((acc, c) => acc + c.power, 0);
       const avgP = sumP / robot.chambers.length;
+      // 融合产物 / 裂变牌继承原料的增幅记录：同一台增幅机不会对它再增幅一次
+      const inheritedKeys = Object.assign({}, ...robot.chambers.map(c => c.buffedKeys || {}));
       robot.chambers = [];
       robot.fireFlash = 0.34;
       robot.recoil = 0.18;
+      // 三色轮转：先结算本次爆发再计入窗口，避免自己给自己加成
+      const triMult = getTriRotationMult();
+      powerMult *= triMult;
 
       // ---------- 融合加工机 ----------
       if (robot.type === "fuser") {
         const targetCov = covs[covs.length - 1];
+        if (res.kind === "NORMAL") {
+          // 常规融合：无镜片融合机任意两张都能融，倍率减半
+          robot.stats.normals = (robot.stats.normals || 0) + 1;
+          logEvent("burst");
+          const outP = sumP * def.fuseMult[lvIdx] * 0.5 * powerMult * achroMult;
+          spawnFusedCard(targetCov.sMid + 14, outP, inheritedKeys);
+          const smallScore = outP * 0.45;
+          robot.stats.score += smallScore;
+          addScore(smallScore, slot.x, slot.y, "#bcd3e0", `常规融合 ◆${fmtPower(outP)}`, false);
+          spawnRing(slot.x, slot.y, "#9fb2c2", 32);
+          Sound.burst("W", false);
+          return;
+        }
         if (res.kind === "MISFIRE") {
           robot.stats.misfires++;
           logEvent("misfire");
           if (hasProto("impatient_boom")) {
             state.gold += 2;
             const outP = sumP * 1.25 * powerMult;
-            trySpawnCard(targetCov.sMid + 14, "W", 1.0, outP);
+            spawnFusedCard(targetCov.sMid + 14, outP, inheritedKeys);
             spawnFloatText(slot.x, slot.y - 20, "急躁融合 +$2", "#f5b841", 12);
             Sound.coin();
           } else {
-            trySpawnCard(targetCov.sMid + 14, "W", 1.0, 8);
+            spawnFusedCard(targetCov.sMid + 14, 8, inheritedKeys);
             spawnFloatText(slot.x, slot.y - 20, "融合失败!", "#ef5350", 11);
             Sound.misfire();
           }
         } else {
           robot.stats.bursts++;
           logEvent("burst");
-          let outP = sumP * def.fuseMult[lvIdx] * powerMult;
+          recordTriBurst(res.color);
+          // 纯白协议不加成同色融合，只加成常规融合与纯万能融合
+          let outP = sumP * def.fuseMult[lvIdx] * powerMult * (res.kind === "WILD_SWEEP" ? achroMult : 1.0);
           if (res.isComposite && hasProto("prism_core")) outP *= 1.6;
-          trySpawnCard(targetCov.sMid + 14, "W", 1.0, outP);
+          spawnFusedCard(targetCov.sMid + 14, outP, inheritedKeys);
           // 同时提供小额即时评分反馈
           const smallScore = outP * 0.45;
           robot.stats.score += smallScore;
@@ -2339,6 +2629,20 @@
       // 协议：过载拥堵
       if (hasProto("belt_flood") && state.cards.length >= 14) {
         score *= 1.75;
+      }
+
+      if (res.kind === "NORMAL") {
+        // 常规射击：无镜片机器人不分颜色，稳定但没有色效
+        robot.stats.normals = (robot.stats.normals || 0) + 1;
+        robot.streak = 0;
+        logEvent("burst");
+        score *= def.normalMult * achroMult;
+        robot.stats.score += score;
+        const col = achroMult > 1 ? "#eef8ff" : "#9fb2c2";
+        spawnBeam(slot.x, slot.y, coreX, coreY, col, achroMult > 1 ? 3.5 : 2.5, 0.2);
+        addScore(score, slot.x, slot.y, col, achroMult > 1 ? "纯白常规" : "常规", false);
+        Sound.normal();
+        return;
       }
 
       if (res.kind === "MISFIRE") {
@@ -2369,7 +2673,7 @@
         robot.streak++;
         logEvent("burst");
         const mult = robot.type === "cannon" ? 4.2 : 3.2;
-        score *= mult * (hasProto("streak_engine") ? 1 + 0.15 * robot.streak : 1.0);
+        score *= mult * achroMult * (hasProto("streak_engine") ? 1 + 0.15 * robot.streak : 1.0);
         robot.stats.score += score;
         // 青白色扇面齐射
         for (let k = -2; k <= 2; k++) {
@@ -2379,7 +2683,7 @@
         addScore(score, slot.x, slot.y, "#d4fbff", "★万能齐射", true);
         Sound.wildSweep();
         if (hasProto("wild_split")) {
-          trySpawnCard(covs[0].sMid + 14, "W", 1.0, avgP);
+          spawnFusedCard(covs[0].sMid + 14, avgP, inheritedKeys);
         }
         return;
       }
@@ -2389,6 +2693,7 @@
       robot.stats.bursts++;
       robot.streak++;
       logEvent("burst");
+      recordTriBurst(res.color);
 
       let baseMult = isSuper ? 4.8 : 2.2;
       if (res.isComposite && hasProto("prism_core")) baseMult *= 2.4;
@@ -2446,12 +2751,19 @@
       state.floatTexts = [];
       state.rings = [];
       state.eventsLog = [];
-      state.feederTimers = [0.6, 0.2];
+      state.feederTimers = [0.6, 0.2, 0.4];
       state.endRecyclerCounter = 0;
+      state.pipeCards = [];
+      state.triLast = { R: -99, Y: -99, B: -99 };
       state.selectedAction = null;
       state.drag = null;
 
       Object.values(state.placed).forEach(resetRobotRoundState);
+      // 只有上场的机器人参与单色专精计数，开跑时缓存一次
+      for (const slot of getActiveSlots()) {
+        const r = state.placed[slot.id];
+        if (r) r.monoMult = computeMonoFocusMult(r);
+      }
       Sound.click();
       renderAllUI();
     }
@@ -2460,8 +2772,21 @@
       if (state.phase !== "RUN") return;
       if (state.score < state.targetScore) {
         state.phase = "MODAL";
-        Sound.defeat();
-        openDefeatModal();
+        state.lives = Math.max(0, state.lives - 1);
+        state.heartBreakIdx = state.lives;
+        state.runStats.livesLost = (state.runStats.livesLost || 0) + 1;
+        if (state.lives <= 0) {
+          Sound.defeat();
+          updateHudDOM();
+          openDefeatModal();
+        } else {
+          // 失去 1 条命：保留产线与资金，回到整备期重打本关；给一点重整补助
+          const aid = 4 + 2 * state.act;
+          state.gold += aid;
+          Sound.heartLost();
+          updateHudDOM();
+          openLifeLostModal(aid);
+        }
         return;
       }
 
@@ -2487,27 +2812,35 @@
         state.totalRound++;
         state.targetScore = STAGE_TARGETS[state.act - 1][state.subRound - 1];
         enterSetupPhase();
-      } else if (state.act < 3) {
-        // 大关通关 -> 传送带物理扩张 + 免费3选1核心协议！
+      } else if (state.act < TOTAL_ACTS) {
+        // 大关通关 -> 传送带变形扩张 + 免费3选1核心协议！
         state.act++;
         state.subRound = 1;
         state.totalRound++;
         state.targetScore = STAGE_TARGETS[state.act - 1][0];
-        state.topo = buildBeltTopology(state.act);
+        setTopology(buildBeltTopology(state.act));
         state.phase = "MODAL";
         Sound.expand();
         openExpansionModal();
       } else {
-        // 3-3 最终胜利！
+        // 5-3 最终胜利！
         state.phase = "MODAL";
         Sound.expand();
         openVictoryModal();
       }
     }
 
+    function setTopology(topo) {
+      state.topo = topo;
+      state.cards = [];
+      state.pipeCards = [];
+      resizeCanvas();
+    }
+
     function enterSetupPhase() {
       state.phase = "SETUP";
       state.cards = [];
+      state.pipeCards = [];
       state.beams = [];
       state.floatTexts = [];
       state.rings = [];
@@ -2528,12 +2861,16 @@
       state.subRound = 1;
       state.totalRound = 1;
       state.endless = false;
+      state.lives = MAX_LIVES;
+      state.heartBreakIdx = -1;
+      state.lensStash = [];
+      state.selectedAction = null;
       state.targetScore = STAGE_TARGETS[0][0];
-      state.topo = buildBeltTopology(1);
+      setTopology(buildBeltTopology(1));
       state.placed = {};
       state.bench = [null, null, null, null, null, null];
       state.protocols = [];
-      state.runStats = { peakScore: 0, totalScore: 0, roundsCleared: 0, merges: 0, cardsProcessed: 0 };
+      state.runStats = { peakScore: 0, totalScore: 0, roundsCleared: 0, merges: 0, cardsProcessed: 0, livesLost: 0 };
       bp.setup();
       closeModal();
       enterSetupPhase();
@@ -2542,10 +2879,19 @@
     }
 
     /* ================= 弹窗模板 ================= */
-    function openModal(html) {
+    function openModal(html, wide = false) {
       const box = document.getElementById("modal-box");
       box.innerHTML = html;
+      box.classList.toggle("wide", wide);
       document.getElementById("modal-backdrop").classList.add("open");
+    }
+
+    function heartsHTML(lives) {
+      let h = "";
+      for (let i = 0; i < MAX_LIVES; i++) {
+        h += `<span class="heart ${i < lives ? "" : "lost"}">♥</span>`;
+      }
+      return h;
     }
 
     function closeModal() {
@@ -2564,17 +2910,23 @@
       `).join("");
 
       openModal(`
-        <h2 class="modal-title"><span>选择开局蓝图 · UNKNOWN PROTOCOL</span><span style="font-size:12px;color:var(--text-dim)">流水线增量原型</span></h2>
+        <h2 class="modal-title"><span>选择开局蓝图 · UNKNOWN PROTOCOL</span><span style="font-size:12px;color:var(--text-dim)">流水线增量原型 · 5 大关 × 3 小关 · 3 条命</span></h2>
         <p class="modal-subtitle">
-          直接拖拽机器人到传送带工位，无需走路。<br>
-          观察上下游抢牌与耐心条，通过「加水（产牌）」「加面（炮塔/加工）」「提纯（镜片/染色）」引爆数值增长！
+          直接拖拽机器人到传送带工位，无需走路。商店机器人都不带镜片：<strong>镜片（颜色模组）</strong>要从镜片货架一片片收集，收集方式决定本局的颜色构筑。<br>
+          未达标扣 1 颗 ♥ 并重打本关，三颗心全碎才算失败。
         </p>
+        <div class="school-legend">
+          <div><b>单色</b> · 少量同色镜片<br>整条线只认一种颜色，配「单色专精」</div>
+          <div><b>异色</b> · 红黄蓝各管一摊<br>每种颜色都被均匀拿走，配「三色轮转」</div>
+          <div><b>复合</b> · 大量镜片<br>双镜片产出/染出橙绿紫，配「棱镜精通」</div>
+          <div><b>无色</b> · 不收镜片<br>常规射击与万能牌，配「纯白协议」「万能裂变」</div>
+        </div>
         <p class="modal-controls">
-          操作：拖拽商店卡片到工位部署（或先点击卡片再点击工位）· 同类机器人拖到一起合成升级 · 镜片拖到机器人身上装配 · 拖到右下出售区卖出<br>
+          操作：拖拽商店卡片到工位部署（或先点击卡片再点击工位）· 同类机器人拖到一起合成升级 · 镜片拖到机器人身上装配，或拖进库存收藏 · 拖到右下出售区卖出<br>
           <kbd>空格</kbd> 启动产线 / 达标后提前结算 · <kbd>Esc</kbd> 或右键 取消选中 · 右上角按钮：倍速、静音、重开
         </p>
-        <div class="modal-cards">${cardsHtml}</div>
-      `);
+        <div class="modal-cards four">${cardsHtml}</div>
+      `, true);
 
       document.querySelectorAll("[data-bp]").forEach(el => {
         el.addEventListener("click", () => {
@@ -2583,18 +2935,39 @@
       });
     }
 
-    function openExpansionModal() {
-      const isAct2 = state.act === 2;
-      const desc = isAct2
-        ? "传送带向下折返形成 <strong>S型双轨</strong>！原有 8 台机器人完整保留，中排 4 个工位已进化为<strong>「双轨共享位」</strong>——放在中间的机器人可同时覆盖上下两条反向传送带（增幅机甚至能对同一张牌增幅两次）！"
-        : "传送带延伸为 <strong>三层蛇形巨型流水线</strong>，并在中段拐角解锁<strong>「第二副入口」</strong>额外供牌！全厂开放 20 个工位与两排双轨共享位，尽情扩建你的自动化帝国！";
-
+    // 扩张免费三选一：随机 3 项未拥有的协议；若当前颜色构筑对应的流派协议还没拥有，保证它在其中
+    function buildExpansionPool() {
       const pool = PROTOCOL_KEYS.filter(id => !hasProto(id)).sort(() => Math.random() - 0.5).slice(0, 3);
-      const cardsHtml = pool.map(id => {
+      const schoolKey = describeColorBuild().key;
+      if (schoolKey && !hasProto(schoolKey) && !pool.includes(schoolKey)) {
+        pool[pool.length > 0 ? pool.length - 1 : 0] = schoolKey;
+      }
+      return pool;
+    }
+
+    function openExpansionModal() {
+      const descByAct = {
+        2: "传送带向下折返形成 <strong>S型双轨</strong>！原有 8 台机器人完整保留，中排 4 个工位已进化为<strong>「双轨共享位」</strong>——放在中间的机器人可同时覆盖上下两条反向传送带（增幅机甚至能对同一张牌增幅两次）！",
+        3: "传送带延伸为 <strong>三层蛇形巨型流水线</strong>，并在中段拐角解锁<strong>「副入口」</strong>额外供牌！全厂开放 20 个工位与两排双轨共享位。",
+        4: "第四层传送带在左侧折入，形成 <strong>四层蛇形</strong>，并在新拐角解锁<strong>「三号入口」</strong>。全厂开放 26 个工位，第四排工位升级为第三排双轨共享位。主入口的牌已经跑不到终点，下层要靠自己的入口与产牌工供牌。",
+        5: "产线首尾接通，进入最终形态 <strong>「回环总线」</strong>：每张牌第一次跑到末端时，回流站先提取动力能量，再经右侧回流管道送回主入口<strong>重跑一圈（威力 +25%）</strong>，第二次到达才真正回收。带面会明显变挤：上游产牌工更容易堵车，下游的牌有第二次机会被拿走。",
+      };
+      const desc = descByAct[state.act] || "";
+
+      const pool = buildExpansionPool();
+      const schoolKey = describeColorBuild().key;
+      const allOwned = pool.length === 0;
+      const cardsHtml = allOwned ? `
+          <div class="choice-card" data-pick-gold="1">
+            <span class="choice-tag">协议已全部装载</span>
+            <div class="choice-name">改造补贴 +$15</div>
+            <div class="choice-desc">你已拥有全部核心协议，本次改造改为发放资金。</div>
+            <div class="choice-foot">点击领取并进入整备</div>
+          </div>` : pool.map(id => {
         const p = PROTOCOLS[id];
         return `
           <div class="choice-card" data-pick-proto="${id}">
-            <span class="choice-tag">${p.tag}</span>
+            <span class="choice-tag">${p.tag}${id === schoolKey ? " · 流派保底" : ""}</span>
             <div class="choice-name">${p.name}</div>
             <div class="choice-desc">${p.desc}</div>
             <div class="choice-foot">免费装载核心协议</div>
@@ -2603,12 +2976,21 @@
       }).join("");
 
       openModal(`
-        <h2 class="modal-title"><span>★ 传送带扩张完成！（进入大关 ${state.act}）</span></h2>
+        <h2 class="modal-title"><span>★ 传送带改造完成！（进入大关 ${state.act}/${TOTAL_ACTS}）</span></h2>
         <p class="modal-subtitle">${desc}</p>
-        <div style="font-size:12px;color:var(--amber);font-weight:700;">免费选择 1 项改写产线规则的核心协议：</div>
+        <div style="font-size:12px;color:var(--amber);font-weight:700;">${allOwned ? "核心协议已集齐：" : "免费选择 1 项改写产线规则的核心协议："}</div>
         <div class="modal-cards">${cardsHtml}</div>
       `);
 
+      document.querySelectorAll("[data-pick-gold]").forEach(el => {
+        el.addEventListener("click", () => {
+          state.gold += 15;
+          Sound.coin();
+          closeModal();
+          enterSetupPhase();
+          showToast("改造补贴 +$15");
+        });
+      });
       document.querySelectorAll("[data-pick-proto]").forEach(el => {
         el.addEventListener("click", () => {
           const id = el.dataset.pickProto;
@@ -2624,12 +3006,13 @@
     function openVictoryModal() {
       openModal(`
         <h2 class="modal-title"><span>🏆 产线完全体达成！标准航程胜利</span></h2>
-        <p class="modal-subtitle">你已成功打通全部 3 大关（9 小关）并建成了三层蛇形自动化流水线！现在可以继续冲击指数级无尽模式，或换一套蓝图重开一局。</p>
+        <p class="modal-subtitle">你已成功打通全部 ${TOTAL_ACTS} 大关（${TOTAL_ACTS * 3} 小关）并建成了回环总线！现在可以继续冲击指数级无尽模式（剩余生命保留），或换一套蓝图重开一局。</p>
+        <div class="modal-hearts">${heartsHTML(state.lives)}</div>
         <div class="summary-grid">
           <div class="summary-box"><div class="summary-box-label">单关最高分</div><div class="summary-box-val">${fmtNum(state.runStats.peakScore)}</div></div>
           <div class="summary-box"><div class="summary-box-label">在岗机器人</div><div class="summary-box-val">${Object.keys(state.placed).length} 台</div></div>
           <div class="summary-box"><div class="summary-box-label">合成升级次数</div><div class="summary-box-val">${state.runStats.merges} 次</div></div>
-          <div class="summary-box"><div class="summary-box-label">处理卡牌总数</div><div class="summary-box-val">${fmtNum(state.runStats.cardsProcessed)}</div></div>
+          <div class="summary-box"><div class="summary-box-label">装配镜片</div><div class="summary-box-val">${countFittedLenses()} 片</div></div>
         </div>
         <div class="modal-actions">
           <button class="btn-modal" id="btn-vic-new">重新开始新局</button>
@@ -2648,11 +3031,74 @@
       };
     }
 
-    function openDefeatModal() {
-      const stageStr = state.endless ? `无尽第 ${state.subRound} 关` : `大关 ${state.act} · 小关 ${state.subRound}/3`;
+    function stageLabel() {
+      return state.endless ? `无尽第 ${state.subRound} 关` : `大关 ${state.act}/${TOTAL_ACTS} · 小关 ${state.subRound}/3`;
+    }
+
+    function countFittedLenses() {
+      let n = 0;
+      for (const r of Object.values(state.placed)) n += r.vision.length;
+      for (const r of state.bench) if (r) n += r.vision.length;
+      return n;
+    }
+
+    // 根据已装配镜片判断当前颜色构筑方向（只作提示，不影响规则）
+    function describeColorBuild() {
+      const counts = { R: 0, Y: 0, B: 0 };
+      let multiLens = 0;
+      const robots = [...Object.values(state.placed), ...state.bench.filter(Boolean)];
+      for (const r of robots) {
+        for (const c of r.vision) counts[c]++;
+        if (r.vision.length >= 2) multiLens++;
+      }
+      const total = counts.R + counts.Y + counts.B;
+      const used = BASE_COLOR_KEYS.filter(c => counts[c] > 0);
+      let school, hint, key;
+      if (total === 0) {
+        school = "无色";
+        key = "achromatic";
+        hint = "不收镜片：常规射击 + 万能牌，配「纯白协议」「万能裂变」";
+      } else if (multiLens >= 2) {
+        school = "复合";
+        key = "prism_core";
+        hint = "双镜片机器人产出/染出/识别橙绿紫，配「棱镜精通」";
+      } else if (used.length === 1) {
+        school = `单色·${COLORS[used[0]].name}`;
+        key = "mono_focus";
+        hint = "少量同色镜片：整条线只认一种颜色，配「单色专精」";
+      } else {
+        school = "异色";
+        key = "tri_rotation";
+        hint = "各色分工：每种颜色都有人拿，配「三色轮转」";
+      }
+      const html = BASE_COLOR_KEYS.map(c => `<span style="color:${COLORS[c].hex}">${counts[c]}</span>`).join("/");
+      return { school, html, hint, key };
+    }
+
+    function openLifeLostModal(aid) {
       openModal(`
-        <h2 class="modal-title" style="color:var(--danger)"><span>⚠ 产线产能未达标（${stageStr}）</span></h2>
-        <p class="modal-subtitle">本关得分 <strong>${fmtNum(state.score)}</strong> / 目标 <strong>${fmtNum(state.targetScore)}</strong>。回顾一下是否是上游抢牌导致下游断粮，或者缺乏中继增幅与融合核心？</p>
+        <h2 class="modal-title" style="color:var(--danger)"><span>💔 未达标，失去 1 条命（${stageLabel()}）</span></h2>
+        <div class="modal-hearts">${heartsHTML(state.lives)}</div>
+        <p class="modal-subtitle">本关得分 <strong>${fmtNum(state.score)}</strong> / 目标 <strong>${fmtNum(state.targetScore)}</strong>（差 ${Math.max(0, Math.round((1 - state.score / state.targetScore) * 100))}%）。
+          产线、资金与协议都保留，回到整备期<strong>重打本关</strong>，并获得 <strong style="color:var(--amber)">$${aid}</strong> 重整补助。
+          还剩 <strong>${state.lives}</strong> 条命${state.lives === 1 ? "——这是最后一次机会" : ""}。</p>
+        <div class="modal-actions">
+          <button class="btn-modal primary" id="btn-life-retry">重整产线，再战本关</button>
+        </div>
+      `);
+      document.getElementById("btn-life-retry").onclick = () => {
+        closeModal();
+        enterSetupPhase();
+        showToast(`剩余生命 ${state.lives}：调整布局后再次启动产线`);
+      };
+    }
+
+    function openDefeatModal() {
+      const stageStr = stageLabel();
+      openModal(`
+        <h2 class="modal-title" style="color:var(--danger)"><span>⚠ 生命耗尽，产线停摆（${stageStr}）</span></h2>
+        <div class="modal-hearts">${heartsHTML(0)}</div>
+        <p class="modal-subtitle">本关得分 <strong>${fmtNum(state.score)}</strong> / 目标 <strong>${fmtNum(state.targetScore)}</strong>。回顾一下是否是上游抢牌导致下游断粮，或者颜色构筑没有成型？</p>
         <div class="summary-grid">
           <div class="summary-box"><div class="summary-box-label">已通过小关</div><div class="summary-box-val">${state.runStats.roundsCleared}</div></div>
           <div class="summary-box"><div class="summary-box-label">单关最高分</div><div class="summary-box-val">${fmtNum(state.runStats.peakScore)}</div></div>
@@ -2682,11 +3128,21 @@
       return html;
     }
 
+    let renderedLives = -1;
     function updateHudDOM() {
       const stageTxt = state.endless
         ? `无尽模式 · 第 ${state.subRound} 关`
-        : `大关 ${state.act} · 小关 ${state.subRound}/3`;
+        : `大关 ${state.act}/${TOTAL_ACTS} · 小关 ${state.subRound}/3`;
       document.getElementById("hud-stage-label").textContent = stageTxt;
+
+      if (renderedLives !== state.lives) {
+        const heartsEl = document.getElementById("hud-hearts");
+        heartsEl.innerHTML = heartsHTML(state.lives);
+        if (state.heartBreakIdx >= 0 && state.heartBreakIdx < MAX_LIVES && renderedLives > state.lives) {
+          heartsEl.children[state.heartBreakIdx].classList.add("breaking");
+        }
+        renderedLives = state.lives;
+      }
 
       const scoreEl = document.getElementById("hud-score");
       scoreEl.textContent = fmtNum(state.score);
@@ -2734,9 +3190,12 @@
       const banner = document.getElementById("canvas-banner");
       if (state.phase === "SETUP" && state.selectedAction) {
         banner.classList.add("visible");
-        if (state.selectedAction.kind === "shop-lens") {
-          const c = COLORS[state.shop.lenses[state.selectedAction.idx].color].name;
-          banner.textContent = `已选中「${c}色镜片」：点击任意机器人为其装配（右键或点空白取消）`;
+        const lensColor = getSourceLensColor(state.selectedAction);
+        if (lensColor) {
+          const c = COLORS[lensColor].name;
+          banner.textContent = state.selectedAction.kind === "shop-lens"
+            ? `已选中「${c}色镜片」：点击机器人装配，或点击「镜片库存」买下收藏（右键取消）`
+            : `已选中库存「${c}色镜片」：点击任意机器人免费装配（右键或点空白取消）`;
         } else {
           banner.textContent = `已选中机器人：点击空位部署、点击同类机器人合成升级，或点击出售区卖出`;
         }
@@ -2769,8 +3228,14 @@
       const adv = document.getElementById("tele-advice");
       adv.className = "";
       if (state.phase === "SETUP") {
-        const dualHint = state.act >= 2 ? "提示：金色边框的中排工位是「双轨共享位」，可同时覆盖两条传送带！" : "拖拽商店机器人至传送带旁工位，同类拖到一起可合成升级！";
-        adv.textContent = dualHint;
+        const hints = {
+          1: "拖拽商店机器人至传送带旁工位，同类拖到一起可合成升级！镜片要省着用：它决定本局走单色、异色、复合还是无色",
+          2: "提示：金色边框的中排工位是「双轨共享位」，可同时覆盖两条传送带！",
+          3: "提示：副入口在第二层起点补牌，第三层的机器人不必只靠主入口",
+          4: "提示：第四层有自己的三号入口；主入口的牌在 22 秒内跑不到终点",
+          5: "提示：回环总线让每张牌多跑一圈，带面更挤——检查上游产牌工是否堵车",
+        };
+        adv.textContent = hints[Math.min(state.act, TOTAL_ACTS)];
         return;
       }
 
@@ -2831,7 +3296,7 @@
         const sel = state.selectedAction && state.selectedAction.kind === "shop-lens" && state.selectedAction.idx === idx;
         return `
           <div class="lens-offer ${offer.sold ? "sold" : ""} ${cant ? "cant-afford" : ""} ${sel ? "selected" : ""}"
-               data-drag-kind="shop-lens" data-idx="${idx}" title="拖拽到任意机器人身上，增加其可见颜色">
+               data-drag-kind="shop-lens" data-idx="${idx}" title="拖到机器人身上装配，或拖进下方「镜片库存」先收着">
             <span style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;">
               <span class="lens-dot" style="width:12px;height:12px;background:${c.hex};box-shadow:0 0 6px ${c.hex}"></span>
               ${c.name}色镜片
@@ -2840,6 +3305,17 @@
           </div>
         `;
       }).join("");
+
+      const stashHtml = state.lensStash.length === 0
+        ? `<span class="lens-stash-empty">空 · 可把商店镜片拖到这里收藏</span>`
+        : state.lensStash.map((ck, idx) => {
+            const c = COLORS[ck];
+            const sel = state.selectedAction && state.selectedAction.kind === "stash-lens" && state.selectedAction.idx === idx;
+            return `<span class="lens-chip ${sel ? "selected" : ""}" data-drag-kind="stash-lens" data-idx="${idx}" title="拖到机器人身上免费装配">
+              <span class="lens-dot" style="background:${c.hex};box-shadow:0 0 5px ${c.hex}"></span>${c.name}</span>`;
+          }).join("");
+
+      const build = describeColorBuild();
 
       const pHtml = state.shop.protocols.length === 0
         ? `<div style="font-size:11px;color:var(--text-muted);text-align:center;padding:6px;">全部核心协议已集齐！</div>`
@@ -2885,6 +3361,11 @@
           </div>
           <div class="shop-robots-grid">${rHtml}</div>
           <div class="shop-lens-row">${lHtml}</div>
+          <div class="sec-head" style="margin-top:2px;">
+            <span>镜片库存 <span class="lens-count">(${state.lensStash.length})</span></span>
+            <span class="lens-count" title="${build.hint}">已装 ${build.html} · <span style="color:var(--amber)">${build.school}</span></span>
+          </div>
+          <div class="lens-stash" data-lens-stash="1">${stashHtml}</div>
         </div>
 
         <div class="side-section">
@@ -2939,7 +3420,7 @@
                 </div>
                 <div class="stat-row-meta">
                   <span>工位#${slotId + 1}${isDualReachSlot(state.topo, ALL_SLOTS[slotId]) ? "[双轨]" : ""}</span>
-                  <span>${isUtility ? "" : `爆发:${st.bursts} 杂色:${st.misfires}`}</span>
+                  <span>${isUtility ? "" : (robot.vision.length === 0 ? `爆发:${st.bursts - st.wildSweeps} 常规:${st.normals || 0} 齐射:${st.wildSweeps}` : `爆发:${st.bursts} 杂色:${st.misfires}`)}</span>
                   ${diagTag}
                 </div>
                 ${isUtility ? "" : `<div class="stat-bar"><div class="stat-bar-fill" style="width:${pct.toFixed(0)}%;background:${def.color}"></div></div>`}
@@ -3015,9 +3496,14 @@
                    <div class="tt-kv"><span>装填时间 </span><strong>${def.reload[lvIdx]}s</strong></div>`;
       }
 
+      const isShooter = def.chambers > 0;
       const visionText = robot.vision.length === 0
-        ? "无镜片（仅见万能牌）"
+        ? (isShooter ? "无镜片·常规模式" : "无镜片（仅见万能牌）")
         : robot.vision.map(c => COLORS[c].name).join(" + ");
+      const monoPreview = computeMonoFocusMult(robot);
+      const schoolHint = robot.vision.length === 0
+        ? (isShooter ? "不戴镜片：来牌就抓、不会急躁；抓到的牌碰巧同色照样爆发（带色效），凑不上打常规射击；全是万能牌则万能齐射。" : "")
+        : (monoPreview > 1 ? `单色专精：当前 ×${monoPreview.toFixed(1)}（按上场的同色单镜片机器人计）。` : "");
 
       tt.innerHTML = `
         <div class="tt-head">
@@ -3031,6 +3517,7 @@
         </div>
         <div class="tt-desc">${def.desc}</div>
         <div class="tt-hint">
+          ${schoolHint ? schoolHint + "<br>" : ""}
           ${dual ? "★ 当前位于「双轨共享位」，同时覆盖两条传送带！<br>" : ""}
           ${robot.level < 3 ? "提示：将另一台同类机器人拖到身上可合成升级并合并镜片。" : "已满级 (Lv.3)"}
         </div>
@@ -3068,14 +3555,20 @@
     const FONT_UI = rootStyle.getPropertyValue("--font-ui").trim() || "sans-serif";
     const FONT_MONO = rootStyle.getPropertyValue("--font-mono").trim() || "monospace";
 
+    // 画布逻辑高度随传送带层数增长（大关4起为 720）
+    function logicalH() {
+      return state.topo.h || LOGICAL_H;
+    }
+
     function resizeCanvas() {
       const box = document.getElementById("canvas-container");
       const cw = Math.max(320, box.clientWidth - 12);
       const ch = Math.max(220, box.clientHeight - 12);
-      const scale = Math.min(cw / LOGICAL_W, ch / LOGICAL_H);
+      const H = logicalH();
+      const scale = Math.min(cw / LOGICAL_W, ch / H);
       canvasScale = scale;
       const cssW = Math.floor(LOGICAL_W * scale);
-      const cssH = Math.floor(LOGICAL_H * scale);
+      const cssH = Math.floor(H * scale);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.style.width = cssW + "px";
       canvas.style.height = cssH + "px";
@@ -3137,6 +3630,30 @@
           beginDragPointer(ev, { kind: "shop-lens", idx }, `<div style="color:${c.hex};font-weight:800;">● ${c.name}色镜片</div>`);
         };
       });
+
+      // 库存镜片
+      sb.querySelectorAll("[data-drag-kind='stash-lens']").forEach(el => {
+        const idx = Number(el.dataset.idx);
+        el.onpointerdown = (ev) => {
+          if (ev.button !== 0) return;
+          ev.stopPropagation();
+          const c = COLORS[state.lensStash[idx]];
+          beginDragPointer(ev, { kind: "stash-lens", idx }, `<div style="color:${c.hex};font-weight:800;">● ${c.name}色镜片（库存）</div>`);
+        };
+      });
+
+      // 镜片库存区：点击兜底（已选中商店镜片时点击 = 买入库存）
+      const stashEl = sb.querySelector("[data-lens-stash]");
+      if (stashEl) {
+        stashEl.onpointerdown = (ev) => {
+          if (ev.button !== 0) return;
+          if (state.selectedAction && state.selectedAction.kind === "shop-lens") {
+            executePlacement(state.selectedAction, { kind: "stash" });
+            state.selectedAction = null;
+            updateHudDOM();
+          }
+        };
+      }
 
       // 备战区
       sb.querySelectorAll("[data-bench-idx]").forEach(el => {
@@ -3257,11 +3774,16 @@
         sell.classList.add("drag-over");
         return;
       }
+      const stash = el.closest("[data-lens-stash]");
+      if (stash && state.drag.source.kind === "shop-lens") {
+        stash.classList.add("lens-over");
+        return;
+      }
       const bench = el.closest("[data-bench-idx]");
       if (bench) {
         const bIdx = Number(bench.dataset.benchIdx);
         const dstR = state.bench[bIdx];
-        if (state.drag.source.kind === "shop-lens") {
+        if (state.drag.source.kind === "shop-lens" || state.drag.source.kind === "stash-lens") {
           if (dstR) bench.classList.add("lens-over");
         } else {
           const srcR = getSourceRobot(state.drag.source);
@@ -3314,6 +3836,10 @@
           executePlacement(drag.source, { kind: "sell" });
           return;
         }
+        if (el.closest("[data-lens-stash]")) {
+          executePlacement(drag.source, { kind: "stash" });
+          return;
+        }
         const bench = el.closest("[data-bench-idx]");
         if (bench) {
           executePlacement(drag.source, { kind: "bench", benchIdx: Number(bench.dataset.benchIdx) });
@@ -3326,24 +3852,26 @@
        12. Canvas 渲染引擎（清晰工业风 + 实时视野锥 + 卡牌与激光）
        ========================================================================= */
     function renderCanvas(dtAnim) {
-      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+      const H = logicalH();
+      ctx.clearRect(0, 0, LOGICAL_W, H);
 
       // 1) 背景工程网格
       ctx.fillStyle = "#0e151b";
-      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      ctx.fillRect(0, 0, LOGICAL_W, H);
       ctx.strokeStyle = "rgba(65, 85, 102, 0.14)";
       ctx.lineWidth = 1;
       for (let x = 20; x < LOGICAL_W; x += 40) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, LOGICAL_H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
       }
-      for (let y = 20; y < LOGICAL_H; y += 40) {
+      for (let y = 20; y < H; y += 40) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke();
       }
 
       // 2) 顶部评分核心（Score Core Nexus）
       drawScoreCore();
 
-      // 3) 传送带轨道 + 流动人字纹
+      // 3) 传送带轨道 + 流动人字纹（大关5另有回流管道）
+      drawRingPipe();
       drawConveyorBelt();
 
       // 4) 视野覆盖区（在卡牌下方渲染，确保绝不遮挡卡牌清晰度）
@@ -3382,6 +3910,72 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(met ? "★ 评分核心 · 目标已达成 ★" : "◎ 评分核心 · SCORE NEXUS ◎", cx, cy - 2);
+
+      // 三色轮转：核心右侧三盏灯，亮起表示该色在 6 秒窗口内打出过爆发
+      if (hasProto("tri_rotation")) {
+        const lx = cx + 134;
+        BASE_COLOR_KEYS.forEach((c, i) => {
+          const lit = state.phase === "RUN" && state.simTime - state.triLast[c] <= 6;
+          ctx.beginPath();
+          ctx.arc(lx + i * 15, cy - 2, 5, 0, Math.PI * 2);
+          ctx.fillStyle = lit ? COLORS[c].hex : "#1a242c";
+          if (lit) { ctx.shadowColor = COLORS[c].hex; ctx.shadowBlur = 8; }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = COLORS[c].hex;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        });
+        if (state.phase === "RUN") {
+          ctx.fillStyle = "#cfe3ef";
+          ctx.font = `700 10px ${FONT_MONO}`;
+          ctx.textAlign = "left";
+          ctx.fillText(`×${getTriRotationMult().toFixed(2)}`, lx + 40, cy - 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 回环总线：右侧回流管道（不可被机器人处理），管道内的牌显示为流动光点
+    function drawRingPipe() {
+      const ring = state.topo.ring;
+      if (!ring) return;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ring.path.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.strokeStyle = "#1f3640";
+      ctx.lineWidth = 12;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(92, 225, 230, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 8]);
+      ctx.lineDashOffset = -((state.phase === "RUN" ? state.simTime : performance.now() / 1000) * 40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const pc of state.pipeCards) {
+        const pos = ringPosAt(ring, pc.t / RING_TRANSIT);
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS[pc.color].hex;
+        ctx.shadowColor = COLORS[pc.color].hex;
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // 管道标签
+      ctx.fillStyle = "rgba(92, 225, 230, 0.8)";
+      ctx.font = `700 9.5px ${FONT_UI}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.save();
+      ctx.translate(946, 520);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("回流管道 ↑ +25%", 0, -12);
+      ctx.restore();
       ctx.restore();
     }
 
@@ -3453,7 +4047,7 @@
       const previewSource = (state.drag && state.drag.active) ? state.drag.source : state.selectedAction;
       if (state.phase === "SETUP" && previewSource && state.hoveredSlotId !== null) {
         const slot = ALL_SLOTS[state.hoveredSlotId];
-        if (previewSource.kind !== "shop-lens") {
+        if (previewSource.kind !== "shop-lens" && previewSource.kind !== "stash-lens") {
           const srcR = getSourceRobot(previewSource);
           if (srcR) {
             const def = ROBOT_TYPES[srcR.type];
@@ -3544,10 +4138,10 @@
       ctx.font = `700 10px ${FONT_UI}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("末端回收", rec.x, rec.y - 7);
+      ctx.fillText(state.topo.ring ? "回流站" : "末端回收", rec.x, rec.y - 7);
       ctx.font = `700 11px ${FONT_MONO}`;
       ctx.fillStyle = "#fff1c2";
-      ctx.fillText(hasProto("loopback") ? "↺+$1" : "+$1⚡", rec.x, rec.y + 8);
+      ctx.fillText(state.topo.ring ? "↻⚡$1" : (hasProto("loopback") ? "↺+$1" : "+$1⚡"), rec.x, rec.y + 8);
       ctx.restore();
     }
 
@@ -3599,6 +4193,13 @@
           ctx.fillStyle = "#d4fbff";
           ctx.font = `700 8.5px ${FONT_MONO}`;
           ctx.fillText(fmtPower(card.power), 0, 9);
+          if (card.fused) {
+            // 融合产物：紫色角标，提示不能再融合
+            ctx.fillStyle = "#c785f5";
+            ctx.beginPath();
+            ctx.arc(w / 2 - 3, -h / 2 + 3, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }
@@ -3620,9 +4221,9 @@
         let hintText = null;
 
         if (state.phase === "SETUP" && activeSource && hovered) {
-          if (activeSource.kind === "shop-lens") {
-            const cKey = state.shop.lenses[activeSource.idx].color;
-            if (robot && !robot.vision.includes(cKey) && robot.vision.length < 3) {
+          if (activeSource.kind === "shop-lens" || activeSource.kind === "stash-lens") {
+            const cKey = getSourceLensColor(activeSource);
+            if (cKey && robot && !robot.vision.includes(cKey) && robot.vision.length < 3) {
               borderColor = COLORS[cKey].hex;
               bgColor = "rgba(92, 225, 230, 0.22)";
               hintText = `+${COLORS[cKey].name}镜片`;
@@ -3751,8 +4352,8 @@
             }
           }
 
-          // 耐心值进度条（位于机器人下方，绿青 -> 琥珀 -> 闪烁红）
-          if (def.patience > 0 && state.phase === "RUN") {
+          // 耐心值进度条（位于机器人下方，绿青 -> 琥珀 -> 闪烁红）；无镜片常规模式不挑牌、没有耐心条
+          if (def.patience > 0 && robot.vision.length > 0 && state.phase === "RUN") {
             const ratio = Math.max(0, Math.min(1, robot.patienceTimer / robot.maxPatience));
             ctx.fillStyle = "#090e12";
             ctx.fillRect(-22, 25, 44, 5);
@@ -3941,5 +4542,6 @@
     };
   })();
   </script>
+<script src="../../shared/versions.js" defer></script>
 </body>
 </html>

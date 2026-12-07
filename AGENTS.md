@@ -21,12 +21,14 @@ The design doc is the source of truth. The prototype exists to test it. When the
 ├── index.html           ← hub page: lists every prototype (reads prototypes.js)
 ├── prototypes.js        ← manifest of all prototypes, one entry each
 ├── shared/              ← optional helpers reused by several prototypes
+│   └── versions.js      ← version dropdown for prototypes with several versions
 ├── jams/
 │   └── YYYY-MM-<jam-name>/
 │       └── <idea-name>/
 │           ├── DESIGN.md
 │           ├── index.html
-│           └── assets/  ← only if needed
+│           ├── assets/  ← only if needed
+│           └── v1/      ← older versions, only if kept (see Versions)
 └── ideas/
     └── <idea-name>/     ← experiments outside any jam, same structure
 ```
@@ -48,6 +50,23 @@ Rules:
 5. Run the **Definition of done** checklist at the bottom of this file.
 
 Agents may proceed without asking on anything covered by this file. Ask the human when the request changes the core idea of an existing prototype, or when the scope asked for would take more than a few hours of work.
+
+## Versions
+
+When a prototype gets a substantial new iteration and the old one is still worth playing, keep it as a version instead of overwriting it. Small fixes do not need a new version.
+
+- The **latest version always lives in the prototype's own folder**, so its Play link never changes and opens the latest by default.
+- Each older version is frozen in a subfolder named after it: `v1/`, `v2/`, ... with its own `index.html` and `DESIGN.md` (the doc as it was, plus a note at the top that it is archived and a changelog line). To release V3: move the current `index.html` and `DESIGN.md` into `v2/`, then put V3 in the main folder.
+- Inside an archived copy, fix only what the move breaks: the hub link gains one `../`, the DESIGN.md link points at the subfolder, and the tab title gets the version name. Do not change its rules.
+- Every version's page loads the switcher with the right relative path (`../../shared/versions.js` in the main folder, `../../../shared/versions.js` in a version subfolder) and marks where the dropdown goes:
+
+  ```html
+  <span data-proto-versions></span>   <!-- optional; without it the dropdown floats bottom-left -->
+  <script src="../../shared/versions.js" defer></script>
+  ```
+
+- List the versions in the prototype's `prototypes.js` entry (see below), newest first, each with a few short `notes` lines saying what changed. The hub card and the in-game dropdown both read them, so adding a version never requires editing older pages.
+- The main `DESIGN.md` describes the latest version only; its changelog notes when each version was released.
 
 ## Design doc: `DESIGN.md`
 
@@ -140,6 +159,17 @@ window.PROTOTYPES = [
 ```
 
 Keep entries sorted newest first. `path` is relative to the repo root and ends with `/`. `group` is the jam name or `"Ideas"`.
+
+A prototype with several versions (see **Versions**) also has a `versions` array, newest first. The first entry is the latest and has the same `path` as the prototype; the hub shows a dropdown (latest selected) and the selected version's notes.
+
+```js
+    versions: [
+      { name: "V2", date: "2026-11-02", path: "jams/2026-10-example-jam/mushroom-detective/",
+        notes: ["Witnesses can lie", "Timer per question"] },
+      { name: "V1", date: "2026-10-27", path: "jams/2026-10-example-jam/mushroom-detective/v1/",
+        notes: ["First jam build"] }
+    ]
+```
 
 ## Local testing
 
