@@ -138,7 +138,7 @@ Numbers given as Lv1 / Lv2 / Lv3.
 2. When not reloading, it takes the nearest card within 26 units of a work point that it can see and that **fits**. A card fits when the chambers are empty, when it is wild, or when it shares a seen color with every non-wild card already loaded.
 3. While any card is on its stretch and it takes nothing, its patience drains. At zero it becomes impatient (急了!) and takes the next card within 26 units of a work point, whether it fits or not, even one it cannot see. Taking any card refills patience.
 4. Because fitting cards always share a color, misfires only happen through impatience.
-5. **Normal mode (常规模式):** a shooter or fuser with no lenses cannot tell colors apart, so it does not wait. It takes a wild card in its grab window if there is one, otherwise the nearest card, as soon as it is not reloading. It has no patience bar and never misfires: if the cards it grabbed happen to share a color it bursts as usual, and if not it makes a Normal shot or normal fusion. A fuser in normal mode skips fused cards like any fuser.
+5. **Normal mode (常规模式):** a shooter or fuser with no lenses cannot tell colors apart, so it does not wait. It takes a wild card in its grab window if there is one, otherwise the nearest card, as soon as it is not reloading. It has no patience timer and never misfires: if the cards it grabbed happen to share a color it bursts as usual, and if not it makes a Normal shot or normal fusion. A fuser in normal mode skips fused cards like any fuser.
 
 **Firing** looks at the cards' true colors:
 
@@ -225,10 +225,10 @@ Each blueprint points at one color build and starts with at most three lenses, n
 
 ### On-screen information
 
-- **Top bar:** act and round (大关 X/5 · 小关 Y/3), lives as three hearts (a lost heart breaks with an animation), score bar against the target, time left, gold, overdrive level and multiplier, and the buttons.
-- **Canvas:** belts with moving chevrons, entrances, cards showing their power (fused wilds have a purple corner dot), each robot's stretch shaded in its lens color, chamber dots above shooters and a patience bar below shooters that have lenses. In act 5 the ring pipe is drawn as a dashed line with cards moving up it. With Tri Rotation, three lamps beside the score core show the lit colors and the current multiplier. While dragging, the target slot previews the stretch it would reach and labels the drop (place, merge, swap, lens).
+- **Top bar:** stage (STAGE act-round, plus 大关 X/5 · 小关 Y/3 on wide screens), lives as three hearts (a lost heart breaks with an animation), a segmented score bar with a marker at the current score and "score / target PTS", time left, overdrive level and multiplier, speed 1x / 2x / 3x, mute, 重开, gold, and the start button. On narrower screens the product name and the 大关/小关 text are hidden.
+- **Canvas:** belts drawn as a rounded pipe with moving chevrons; cards ease around the corners. Entrances show an arrow, the recycler a recycle sign. Cards are solid color tiles showing their power, with one dot per relay boost (up to 4); wilds have a small diamond, and fused wilds a purple corner dot. Each robot casts a wedge from itself to the belt in its lens color (grey for lensless), and the stretch it reaches is tinted. A robot's ring shows its lenses (one segment per lens slot, a plain grey ring when lensless); the thin outer ring shows reload, cooldown or, for shooters with lenses, patience (blue → amber → red). Loaded chambers sit as small tiles on the top edge. A tag under each robot shows its name during setup and its state during a run (就绪 ready, 装填 loading, 开火/融合 firing, 急躁 impatient, 堵塞 jammed, 供牌/增幅/染色/印钞 for the passive robots). In act 5 the ring pipe is a thin pipe with cards moving up it as small squares. With Tri Rotation, three lamps beside the score core show the lit colors and the current multiplier. While dragging, the target slot previews the wedge it would cast and labels the drop (place, merge, swap, lens).
 - **Sidebar, setup:** shop, lens stash with a fitted-lens count (red/yellow/blue) and the current build name, protocol shop, bench, owned protocols, sell zone.
-- **Sidebar, run:** a live list of robots ranked by score, with warnings: jammed (堵车), impatient misfires (急躁×n), starving (饥饿 n%, idle time). Lensless shooters show Normal-shot and sweep counts instead of burst and misfire counts.
+- **Sidebar, run:** two bar charts, score per second and cards produced per second over the last 22 seconds, then a live list of robots ranked by score, with warnings: jammed (堵车), impatient misfires (急躁×n), starving (饥饿 n%, idle time). Lensless shooters show Normal-shot and sweep counts instead of burst and misfire counts.
 - **Bottom strip:** cards produced, consumed and recycled per second over the last 3 s, belt fill, one line of advice, and the version dropdown.
 - **Tooltips:** hovering a robot shows its stats at its level, its lenses and its description.
 
@@ -242,8 +242,8 @@ Supported in the prototype (desktop, mouse and keyboard):
 - **Click instead of drag:** click a card or robot to select it, then click the target. Click it again, right-click the canvas or press **Esc** to cancel.
 - **Hover** a robot for its stats.
 - **Space** or the main button: start the run (setup), or settle early once the target is reached.
-- **Top-right buttons:** speed 1x / 2x / 3x (cycles), mute, 重开 (abandon the run and pick a new blueprint; there is no confirmation).
-- **Version dropdown** in the bottom strip: switch between V2 (latest, the default) and V1; **What's new** next to it lists each version's changes.
+- **Top-bar buttons:** speed 1x / 2x / 3x (click the speed you want), mute, 重开 (abandon the run and pick a new blueprint; there is no confirmation).
+- **Version dropdown** in the bottom strip: switch between V3 (latest, the default), V2 and V1; **What's new** next to it lists each version's changes.
 - The start screen (blueprint choice) lists these controls.
 
 Touch is not supported (untested).
@@ -257,9 +257,9 @@ Touch is not supported (untested).
 
 ## Look and sound
 
-- **Visual style:** a dark industrial control-room dashboard. Near-black blue-grey panels, a faint engineering grid on the canvas, amber and cyan accents, monospace numbers. Belts are dark tracks with flowing chevrons showing direction. Cards are small tiles with a color strip (two strips for mixed colors) and their power. Robots are rounded boxes with an emoji icon, level stars, lens dots, chamber dots and a patience bar. Firing draws a beam from the robot to a "score core" at the top of the canvas, with rings and floating score text.
+- **Visual style:** follows the concept art [assets/art-ref.webp](assets/art-ref.webp) (added 2026-12-10): a dark navy blueprint. The canvas has a fine grid, a coarser grid and crosshair marks. Panels are flat with thin light-grey outlines and corner brackets. Text is monospace, with uppercase English labels split by `//` (STAGE 1-1 // UNKNOWN PROTOCOL, FACTORY SHOP // 整备商店); the game text stays Chinese. Accents are flat red, yellow and blue for the card colors, gold for money and levels, green for a met target. Belts are rounded pipes with a double outline. Cards are solid square tiles. Robots are line-art icons in a round housing on a bracketed panel, with a pale status tag below, and cast translucent wedges onto the belt. Firing draws a thin beam with a bright end point to the "score core" at the top, with rings and floating score text.
 - **Sound:** short synthesized Web Audio blips: clicks, drops, merges, coins, a pitch per burst color, a short low click for a Normal shot, a rising chord when the target is met, a fanfare on expansion, a two-note falling tone when a heart is lost, a falling line on defeat. Sound starts only after the first click.
-- **Placeholders:** everything. Emoji icons, code-drawn shapes, synthesized sounds. No asset files.
+- **Placeholders:** everything is drawn in code (robot icons are small SVG paths shared by the canvas and the sidebar), and sounds are synthesized. No asset files; `assets/art-ref.webp` is only a reference.
 - **Language:** the UI is Chinese only.
 
 ## Prototype scope
@@ -278,7 +278,7 @@ Written when the prototype was imported into this repo; these questions are infe
 
 - Saving, settings, meta-progression between runs.
 - Building or reshaping belts yourself; the layout is fixed per act.
-- Art, music, English text, touch controls.
+- Final art (the reference look is approximated with code-drawn shapes), music, English text, touch controls.
 
 ## Open questions
 
@@ -305,6 +305,8 @@ No human playtests yet.
 
 ## Changelog
 
+- 2026-12-10: Published as **V3** at the main URL (the new look below). V2 is kept playable at `v2/` with its frozen design doc (`v2/DESIGN.md`), next to V1 at `v1/`. Added the concept art as `assets/art-ref.webp` (compressed from the original PNG).
+- 2026-12-10: New look following `assets/art-ref.webp`: dark navy blueprint canvas with grid and crosshairs; monospace UI with uppercase English labels (game text still Chinese); rounded-pipe belts; solid square card tiles with relay-boost dots; robots as line-art icons in a round housing with a lens ring, a progress ring, chamber tiles and a status tag; translucent wedge cones in place of the old shaded strips; a reworked top bar (segmented score bar with a marker, 1x/2x/3x speed buttons, gold at the right); and run-time bar charts for score and card output. Emoji were removed from the canvas, sidebar and dialogs. Rules and numbers are unchanged (the balance bot gives identical results).
 - 2026-12-07: Published as **V2** at the main URL. The first version is kept playable as **V1** at `v1/` with its own frozen design doc (`v1/DESIGN.md`); a version dropdown in the bottom strip and on the hub switches between them, with a short summary of each version's changes.
 - 2026-12-07: Lensless shooters and fusers now burst (with color effects) when the cards they grab happen to share a color, instead of always firing a Normal shot; unmatched sets are still Normal shots, never misfires. Pure White no longer boosts a lensless fuser's matched fusion (it still boosts Normal shots, normal fusions and wild sweeps). The run sidebar shows burst, Normal and sweep counts for lensless robots. Fixed a crash when a stale lens-stash selection was hovered over a robot, and the expansion pick now gives $15 when every protocol is owned.
 - 2026-12-07: Lives, a longer run, and color builds.

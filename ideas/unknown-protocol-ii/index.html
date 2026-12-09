@@ -6,30 +6,36 @@
   <title>Unknown Protocol II · 流水线原型</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='4' width='14' height='8' rx='2' fill='%232b3945'/%3E%3Crect x='2.5' y='5.5' width='3' height='5' rx='1' fill='%23ef4f5f'/%3E%3Crect x='6.5' y='5.5' width='3' height='5' rx='1' fill='%23f3cf4e'/%3E%3Crect x='10.5' y='5.5' width='3' height='5' rx='1' fill='%234f8ef7'/%3E%3C/svg%3E">
   <style>
+    /* ============ 美术方向：深蓝图纸 · 等宽字 · 细线框面板（参照 assets/art-ref.webp） ============ */
     :root {
-      --bg-deep: #0b1014;
-      --bg-panel: #11171c;
-      --bg-card: #1a232b;
-      --bg-card-hover: #222e38;
-      --border: #2b3945;
-      --border-hi: #415566;
-      --text-main: #e6eef5;
-      --text-dim: #8da0b0;
-      --text-muted: #5a6d7d;
-      --amber: #f5b841;
-      --amber-dim: #7c5b1b;
-      --emerald: #44d68c;
-      --danger: #ef5350;
-      --cyan: #5ce1e6;
-      --c-R: #ef4f5f;
-      --c-Y: #f3cf4e;
-      --c-B: #4f8ef7;
-      --c-O: #f39a46;
-      --c-G: #52d989;
-      --c-P: #b073f0;
-      --c-W: #d4fbff;
-      --font-ui: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+      --bg-deep: #141a23;
+      --bg-blueprint: #19212c;
+      --bg-panel: #1a222d;
+      --bg-card: #202a36;
+      --bg-card-hover: #273343;
+      --border: #2e3a49;
+      --border-hi: #46566a;
+      --line: #8d9db2;
+      --line-dim: #5d6d82;
+      --text-main: #e2e8ef;
+      --text-dim: #8e9cad;
+      --text-muted: #5f6d7e;
+      --amber: #f2c14e;
+      --amber-dim: #6e5a26;
+      --emerald: #5fd08f;
+      --danger: #e8574f;
+      --cyan: #8cc8f2;
+      --c-R: #e8574f;
+      --c-Y: #efb83a;
+      --c-B: #3f8fe6;
+      --c-O: #ee8a3e;
+      --c-G: #4cbf7d;
+      --c-P: #9b72e0;
+      --c-W: #dde8f2;
+      --font-ui: "Cascadia Mono", "JetBrains Mono", Consolas, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", monospace;
+      --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", "Microsoft YaHei", monospace;
+      /* 四角括号（面板角标） */
+      --corner: linear-gradient(var(--line), var(--line));
     }
 
     * {
@@ -47,7 +53,25 @@
       background: var(--bg-deep);
       color: var(--text-main);
       font-family: var(--font-ui);
-      font-size: 13px;
+      font-size: 12.5px;
+    }
+
+    /* 四角括号装饰：给任意 position:relative 的面板加 .frame */
+    .frame { position: relative; }
+    .frame::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      background:
+        var(--corner) top left / 9px 1.5px no-repeat,
+        var(--corner) top left / 1.5px 9px no-repeat,
+        var(--corner) top right / 9px 1.5px no-repeat,
+        var(--corner) top right / 1.5px 9px no-repeat,
+        var(--corner) bottom left / 9px 1.5px no-repeat,
+        var(--corner) bottom left / 1.5px 9px no-repeat,
+        var(--corner) bottom right / 9px 1.5px no-repeat,
+        var(--corner) bottom right / 1.5px 9px no-repeat;
     }
 
     /* 主布局容器：严格 100vw x 100vh 无滚动条 */
@@ -57,196 +81,191 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
+      padding: 8px;
+      gap: 0;
     }
 
     /* ================= 顶部 HUD ================= */
     #top-hud {
-      height: 58px;
-      flex: 0 0 58px;
-      background: linear-gradient(180deg, #161f26 0%, #10161b 100%);
-      border-bottom: 1px solid var(--border);
+      height: 52px;
+      flex: 0 0 52px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hi);
       display: flex;
-      align-items: center;
-      padding: 0 14px;
-      gap: 12px;
+      align-items: stretch;
+      padding: 0;
       z-index: 20;
-    }
-
-    .hud-brand {
-      display: flex;
-      flex-direction: column;
-      min-width: 148px;
-      border-right: 1px solid var(--border);
-      padding-right: 12px;
-    }
-    .hud-brand-title {
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      color: var(--amber);
-      font-weight: 700;
+      font-family: var(--font-mono);
       text-transform: uppercase;
     }
-    .hud-stage {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-top: 1px;
+    .hud-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      border-right: 1px solid var(--border-hi);
+      white-space: nowrap;
     }
+    .hud-cell:last-child { border-right: none; }
+    .hud-cell { flex-shrink: 0; }
+    /* 窄屏：依次收起副标题与产品名，保证 HUD 不溢出 */
+    @media (max-width: 1580px) { .hud-brand-sub, .hud-sep.s2 { display: none; } }
+    @media (max-width: 1420px) { .hud-brand-title, .hud-sep.s1 { display: none; } }
+    @media (max-width: 1300px) { .hud-cell { padding: 0 9px; } .hud-od { min-width: 120px; } }
 
-    /* 分数进度条 */
-    .hud-score-wrap {
+    .hud-brand { min-width: 0; font-size: 14px; letter-spacing: 0.05em; }
+    .hud-stage { color: var(--text-main); font-weight: 700; }
+    .hud-sep { color: var(--line-dim); }
+    .hud-brand-title { color: var(--text-main); }
+    .hud-brand-sub { color: var(--text-dim); font-size: 11px; letter-spacing: 0.02em; text-transform: none; }
+
+    /* 分数进度条：分段刻度 + 当前位置准星 */
+    .hud-score-wrap { flex: 1 1 auto; flex-shrink: 1; min-width: 180px; }
+    .score-frame {
       flex: 1;
-      min-width: 220px;
-      max-width: 440px;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .hud-score-labels {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 12px;
-    }
-    .hud-score-val {
-      font-family: var(--font-mono);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--cyan);
-    }
-    .hud-score-val.met {
-      color: var(--emerald);
-      text-shadow: 0 0 10px rgba(68, 214, 140, 0.5);
-    }
-    .hud-score-target {
-      font-family: var(--font-mono);
-      color: var(--text-dim);
-      font-size: 12px;
+      align-items: center;
+      gap: 18px;
+      height: 30px;
+      padding: 0 12px 0 10px;
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      background: #161d27;
     }
     .score-bar-track {
-      height: 12px;
-      background: #0a0f13;
-      border: 1px solid var(--border-hi);
-      border-radius: 6px;
-      overflow: hidden;
+      flex: 1;
+      height: 16px;
       position: relative;
     }
     .score-bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #2d9cdb, #5ce1e6);
-      transition: width 0.08s linear, background 0.25s ease;
-      position: relative;
+      background: repeating-linear-gradient(90deg, #a9bcd2 0 9px, transparent 9px 12px);
+      transition: width 0.08s linear;
+    }
+    .score-bar-track::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(90deg, rgba(141, 157, 178, 0.16) 0 9px, transparent 9px 12px);
     }
     .score-bar-fill.met {
-      background: linear-gradient(90deg, #27ae60, #44d68c);
-      box-shadow: 0 0 12px rgba(68, 214, 140, 0.65);
+      background: repeating-linear-gradient(90deg, #6fdc9d 0 9px, transparent 9px 12px);
     }
+    .score-marker {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 16px;
+      height: 16px;
+      margin: -8px 0 0 -8px;
+      border-radius: 50%;
+      border: 2px solid var(--amber);
+      background: radial-gradient(circle, var(--amber) 0 3px, transparent 3.5px);
+      transition: left 0.08s linear;
+    }
+    .score-marker::before, .score-marker::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 2px;
+      height: 7px;
+      margin-left: -1px;
+      background: var(--amber);
+    }
+    .score-marker::before { top: -9px; }
+    .score-marker::after { bottom: -9px; }
+    .score-marker.met { border-color: var(--emerald); background: radial-gradient(circle, var(--emerald) 0 3px, transparent 3.5px); }
+    .score-marker.met::before, .score-marker.met::after { background: var(--emerald); }
+    .hud-score-text { font-size: 14px; color: var(--text-dim); letter-spacing: 0.04em; text-transform: none; }
+    .hud-score-val { color: var(--text-main); font-weight: 700; }
+    .hud-score-val.met { color: var(--emerald); }
+    .hud-score-target { color: var(--text-dim); }
 
     /* 指标块 */
-    .hud-pill {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 4px 10px;
-      min-width: 72px;
-      height: 42px;
-    }
-    .hud-pill-label {
-      font-size: 10px;
-      color: var(--text-dim);
-      line-height: 1;
-    }
-    .hud-pill-val {
-      font-family: var(--font-mono);
-      font-size: 15px;
-      font-weight: 700;
-      margin-top: 3px;
-      line-height: 1;
-    }
+    .hud-pill { gap: 7px; }
+    .hud-pill-label { font-size: 10.5px; color: var(--text-dim); letter-spacing: 0.06em; }
+    .hud-pill-val { font-size: 16px; font-weight: 700; letter-spacing: 0.03em; text-transform: none; }
     .val-gold { color: var(--amber); }
-    .val-timer { color: var(--text-main); }
+    .val-timer { color: var(--text-main); min-width: 52px; }
     .val-timer.warn { color: var(--danger); animation: pulseText 0.6s infinite; }
 
     /* 生命值：三颗爱心 */
-    .hud-lives { min-width: 82px; }
     .hud-hearts {
       display: inline-flex;
-      gap: 4px;
-      margin-top: 4px;
+      gap: 5px;
       font-size: 17px;
       line-height: 1;
     }
     .heart {
       display: inline-block;
-      color: #ef4f5f;
-      text-shadow: 0 0 7px rgba(239, 79, 95, 0.6);
-      transition: color 0.3s, text-shadow 0.3s;
+      color: var(--danger);
+      transition: color 0.3s;
     }
-    .heart.lost { color: #2c3740; text-shadow: none; }
+    .heart.lost { color: #34404f; }
     .heart.breaking { animation: heartBreak 1.1s ease-out; }
     @keyframes heartBreak {
-      0% { transform: scale(1.6); color: #ff8090; text-shadow: 0 0 14px #ff5060; }
+      0% { transform: scale(1.6); color: #ff8a80; }
       35% { transform: scale(0.75) rotate(-14deg); }
       60% { transform: scale(1.1) rotate(8deg); }
       100% { transform: scale(1) rotate(0); }
     }
 
-    .hud-od {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 4px 10px;
-      min-width: 132px;
-      height: 42px;
-      gap: 3px;
-    }
+    .hud-od { flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; min-width: 150px; }
     .hud-od-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 10.5px;
+      letter-spacing: 0.05em;
     }
-    .hud-od-lv { color: var(--amber); font-family: var(--font-mono); }
-    .hud-od-mult { color: var(--cyan); font-family: var(--font-mono); font-size: 11px; }
+    .hud-od-lv { color: var(--text-dim); }
+    .hud-od-mult { color: var(--amber); font-weight: 700; }
     .od-track {
       height: 6px;
-      background: #0a0f13;
-      border-radius: 3px;
-      overflow: hidden;
+      position: relative;
+      background: repeating-linear-gradient(90deg, rgba(141, 157, 178, 0.16) 0 6px, transparent 6px 8px);
     }
     .od-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #e09f24, #ffdd6b);
+      background: repeating-linear-gradient(90deg, var(--amber) 0 6px, transparent 6px 8px);
       transition: width 0.1s linear;
     }
 
     /* 控制按钮组 */
-    .hud-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-left: auto;
+    .hud-controls { gap: 6px; margin-left: 0; }
+
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      overflow: hidden;
+      height: 30px;
     }
+    .seg button {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-hi);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 0 10px;
+      cursor: pointer;
+    }
+    .seg button:last-child { border-right: none; }
+    .seg button:hover { color: var(--text-main); background: var(--bg-card-hover); }
+    .seg button.on { background: #2c3a4b; color: var(--text-main); }
 
     .btn-sm {
-      background: var(--bg-card);
+      background: transparent;
       border: 1px solid var(--border-hi);
       color: var(--text-main);
-      border-radius: 6px;
-      height: 36px;
+      border-radius: 5px;
+      height: 30px;
       padding: 0 10px;
+      font-family: var(--font-mono);
       font-size: 12px;
-      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -254,43 +273,43 @@
       gap: 4px;
       transition: all 0.15s ease;
     }
-    .btn-sm:hover { background: var(--bg-card-hover); border-color: var(--amber); }
-    .btn-sm.active { background: #263544; border-color: var(--cyan); color: var(--cyan); }
+    .btn-sm:hover { background: var(--bg-card-hover); border-color: var(--line); }
+    .btn-sm svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
     #btn-primary {
       height: 38px;
-      min-width: 136px;
+      min-width: 150px;
       padding: 0 16px;
-      border-radius: 7px;
-      border: 1px solid #f5c962;
-      background: linear-gradient(180deg, #e6a82e 0%, #c48414 100%);
-      color: #101519;
+      border-radius: 5px;
+      border: 1.5px solid #9aabbf;
+      background: #2b3746;
+      color: var(--text-main);
+      font-family: var(--font-mono);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       cursor: pointer;
-      box-shadow: 0 2px 10px rgba(245, 184, 65, 0.25);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
       transition: all 0.15s ease;
     }
-    #btn-primary:hover:not(:disabled) {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-    }
-    #btn-primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      filter: grayscale(0.4);
-    }
+    #btn-primary small { font-size: 9.5px; color: var(--text-dim); font-weight: 400; letter-spacing: 0.08em; }
+    #btn-primary:hover:not(:disabled) { background: #34435a; border-color: #c4d1df; }
+    #btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
     #btn-primary.ready-settle {
-      border-color: #79f2b3;
-      background: linear-gradient(180deg, #3fd186 0%, #249c5e 100%);
-      color: #081710;
-      box-shadow: 0 0 16px rgba(68, 214, 140, 0.55);
+      border-color: var(--emerald);
+      background: #1d3a2e;
+      color: #9af0bf;
       animation: pulseBtn 1.1s infinite;
     }
+    #btn-primary.ready-settle small { color: #7cc79c; }
 
     @keyframes pulseBtn {
-      0%, 100% { box-shadow: 0 0 12px rgba(68, 214, 140, 0.45); }
-      50% { box-shadow: 0 0 22px rgba(68, 214, 140, 0.9); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(95, 208, 143, 0.0); }
+      50% { box-shadow: 0 0 0 3px rgba(95, 208, 143, 0.35); }
     }
     @keyframes pulseText {
       0%, 100% { opacity: 1; }
@@ -303,6 +322,8 @@
       min-height: 0;
       display: flex;
       overflow: hidden;
+      gap: 8px;
+      padding-top: 8px;
     }
 
     /* 左侧：Canvas + 底部实时诊断条 */
@@ -311,7 +332,8 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      background: #0d1318;
+      background: var(--bg-blueprint);
+      border: 1px solid var(--border-hi);
       position: relative;
     }
 
@@ -323,7 +345,11 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 40%, #151e26 0%, #0b1014 100%);
+      background-color: var(--bg-blueprint);
+      background-image:
+        linear-gradient(rgba(141, 157, 178, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(141, 157, 178, 0.06) 1px, transparent 1px);
+      background-size: 40px 40px;
     }
 
     #factory-canvas {
@@ -337,13 +363,12 @@
       top: 10px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(17, 23, 28, 0.9);
+      background: rgba(26, 34, 45, 0.95);
       border: 1px solid var(--amber);
       color: var(--amber);
       padding: 5px 14px;
-      border-radius: 20px;
+      border-radius: 4px;
       font-size: 12px;
-      font-weight: 600;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.2s ease;
@@ -354,40 +379,40 @@
 
     /* 底部实时产线诊断条 */
     #telemetry-strip {
-      height: 38px;
-      flex: 0 0 38px;
-      background: #10161b;
-      border-top: 1px solid var(--border);
+      height: 34px;
+      flex: 0 0 34px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-hi);
       display: flex;
       align-items: center;
       padding: 0 14px;
       gap: 16px;
-      font-size: 12px;
+      font-size: 11.5px;
       overflow: hidden;
     }
     .tele-metric {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       color: var(--text-dim);
       white-space: nowrap;
     }
     .tele-metric strong {
       font-family: var(--font-mono);
       color: var(--text-main);
-      font-size: 12.5px;
+      font-size: 12px;
+      font-weight: 700;
     }
     .tele-divider {
       width: 1px;
       height: 16px;
-      background: var(--border);
+      background: var(--border-hi);
     }
     #tele-advice {
       flex: 1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      font-weight: 600;
       color: var(--emerald);
     }
     #tele-advice.warn { color: var(--amber); }
@@ -395,15 +420,15 @@
     .tele-links { display: inline-flex; gap: 10px; white-space: nowrap; font-size: 11px; }
     .tele-links a { color: var(--text-muted); text-decoration: none; border-bottom: 1px dashed var(--text-muted); }
     .tele-links a:hover { color: var(--text-main); border-color: var(--text-main); }
-    .modal-controls { font-size: 12px; color: var(--text-dim); line-height: 1.7; margin: -6px 0 0; }
-    .modal-controls kbd { font-family: var(--font-mono); font-size: 11px; background: var(--bg-card); border: 1px solid var(--border-hi); border-radius: 4px; padding: 0 5px; color: var(--text-main); }
+    .modal-controls { font-size: 11.5px; color: var(--text-dim); line-height: 1.75; margin: -6px 0 0; }
+    .modal-controls kbd { font-family: var(--font-mono); font-size: 11px; background: var(--bg-card); border: 1px solid var(--border-hi); border-radius: 3px; padding: 0 5px; color: var(--text-main); }
 
     /* ================= 右侧边栏 (340px) ================= */
     #sidebar {
       width: 340px;
       flex: 0 0 340px;
       background: var(--bg-panel);
-      border-left: 1px solid var(--border);
+      border: 1px solid var(--border-hi);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -411,7 +436,7 @@
     }
 
     .side-section {
-      padding: 9px 11px;
+      padding: 10px 11px;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
@@ -429,28 +454,55 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-dim);
-      letter-spacing: 0.04em;
+      font-size: 11.5px;
+      color: var(--text-main);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
     }
+    .sec-head .en { color: var(--text-main); }
+    .sec-head .sl { color: var(--line-dim); margin: 0 5px; }
+    .sec-head .zh { color: var(--text-dim); }
+    .sec-head .aux { font-size: 10.5px; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
     .sec-head-accent { color: var(--amber); }
 
     /* 商店按钮 */
     .btn-refresh {
-      background: #1f2b35;
+      background: transparent;
       border: 1px solid var(--border-hi);
-      color: var(--amber);
-      border-radius: 5px;
+      color: var(--text-main);
+      border-radius: 4px;
       padding: 3px 9px;
       font-size: 11px;
-      font-weight: 700;
       cursor: pointer;
       font-family: var(--font-mono);
       transition: all 0.12s;
     }
-    .btn-refresh:hover:not(:disabled) { background: #2a3a47; border-color: var(--amber); }
+    .btn-refresh b { color: var(--amber); font-weight: 700; }
+    .btn-refresh:hover:not(:disabled) { background: var(--bg-card-hover); border-color: var(--line); }
     .btn-refresh:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* 线稿图标（机器人 / 设备） */
+    .ricon {
+      width: 22px;
+      height: 22px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: #cfd8e3;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ricon-box {
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-hi);
+      border-radius: 50%;
+      background: #18202a;
+    }
 
     /* 商店网格 */
     .shop-robots-grid {
@@ -461,18 +513,19 @@
 
     .shop-card {
       background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
       padding: 7px 8px;
       cursor: grab;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      align-items: center;
+      gap: 8px;
       position: relative;
       transition: border-color 0.12s, background 0.12s, transform 0.1s;
     }
+    .shop-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
     .shop-card:hover:not(.sold):not(.cant-afford) {
-      border-color: var(--amber);
+      border-color: var(--line);
       background: var(--bg-card-hover);
       transform: translateY(-1px);
     }
@@ -485,9 +538,7 @@
       pointer-events: none;
       border-style: dashed;
     }
-    .shop-card.cant-afford {
-      opacity: 0.58;
-    }
+    .shop-card.cant-afford { opacity: 0.55; }
     .shop-card-top {
       display: flex;
       align-items: center;
@@ -498,15 +549,16 @@
       font-weight: 700;
       font-size: 12px;
       color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .shop-price {
       font-family: var(--font-mono);
-      font-weight: 800;
+      font-weight: 700;
       font-size: 12px;
       color: var(--amber);
+      white-space: nowrap;
     }
     .shop-card-sub {
       font-size: 10.5px;
@@ -527,12 +579,12 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.45);
+      border: 1px solid rgba(255, 255, 255, 0.35);
       display: inline-block;
     }
     .lens-dot.empty {
       background: transparent;
-      border-color: var(--text-muted);
+      border-color: var(--line-dim);
     }
 
     /* 颜色镜片行 */
@@ -543,8 +595,8 @@
     }
     .lens-offer {
       background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
       padding: 6px 8px;
       display: flex;
       align-items: center;
@@ -553,7 +605,7 @@
       transition: all 0.12s;
     }
     .lens-offer:hover:not(.sold):not(.cant-afford) {
-      border-color: var(--cyan);
+      border-color: var(--line);
       background: var(--bg-card-hover);
     }
     .lens-offer.selected {
@@ -562,6 +614,16 @@
     }
     .lens-offer.sold { opacity: 0.25; pointer-events: none; }
     .lens-offer.cant-afford { opacity: 0.55; }
+
+    /* 镜片：彩色圆片 + 高光 */
+    .lens-gem {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.18);
+    }
 
     /* 镜片库存（颜色模组收藏，装配免费） */
     .lens-stash {
@@ -572,31 +634,31 @@
       min-height: 32px;
       padding: 5px 8px;
       border: 1px dashed var(--border-hi);
-      border-radius: 7px;
-      background: #0d1318;
+      border-radius: 5px;
+      background: #161d27;
       transition: all 0.12s;
     }
-    .lens-stash.lens-over { border-color: var(--cyan); background: rgba(92, 225, 230, 0.14); }
+    .lens-stash.lens-over { border-color: var(--cyan); background: rgba(140, 200, 242, 0.12); }
     .lens-stash-empty { font-size: 10.5px; color: var(--text-muted); }
     .lens-chip {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       padding: 3px 8px;
-      border-radius: 12px;
+      border-radius: 4px;
       border: 1px solid var(--border-hi);
       background: var(--bg-card);
       font-size: 11px;
-      font-weight: 700;
       cursor: grab;
     }
-    .lens-chip:hover { border-color: var(--cyan); background: var(--bg-card-hover); }
+    .lens-chip:hover { border-color: var(--line); background: var(--bg-card-hover); }
     .lens-chip.selected { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
     .lens-count {
       font-family: var(--font-mono);
       font-size: 10.5px;
       color: var(--text-dim);
-      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
     }
 
     /* 协议商品 */
@@ -606,19 +668,21 @@
       gap: 5px;
     }
     .proto-offer {
-      background: linear-gradient(90deg, #1b242d 0%, #161e25 100%);
-      border: 1px solid #354656;
-      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      border-left: 3px solid var(--amber);
+      border-radius: 4px;
       padding: 6px 9px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       transition: all 0.12s;
     }
     .proto-offer:hover:not(.sold):not(.cant-afford) {
-      border-color: var(--amber);
-      background: #222f3b;
+      border-color: var(--line);
+      border-left-color: var(--amber);
+      background: var(--bg-card-hover);
     }
     .proto-offer.sold { opacity: 0.3; pointer-events: none; }
     .proto-offer.cant-afford { opacity: 0.55; }
@@ -628,12 +692,13 @@
       align-items: center;
       font-weight: 700;
       font-size: 12px;
-      color: #ffe094;
+      color: var(--text-main);
     }
+    .proto-tag { color: var(--cyan); font-weight: 400; font-size: 10.5px; margin-left: 4px; }
     .proto-desc {
       font-size: 10.5px;
       color: var(--text-dim);
-      line-height: 1.3;
+      line-height: 1.35;
     }
 
     /* 备战区 6 格 */
@@ -644,13 +709,13 @@
     }
     .bench-slot {
       height: 52px;
-      background: #0d1318;
+      background: #161d27;
       border: 1px dashed var(--border-hi);
-      border-radius: 7px;
+      border-radius: 5px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 6px;
       cursor: pointer;
       position: relative;
       padding: 4px;
@@ -662,17 +727,20 @@
       border-color: var(--border-hi);
       cursor: grab;
     }
+    .bench-slot.occupied .ricon { width: 20px; height: 20px; }
+    .bench-info { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 700; }
+    .bench-info .lv { color: var(--amber); font-size: 10px; font-family: var(--font-mono); margin-left: 3px; }
     .bench-slot.drag-over {
       border-color: var(--emerald);
-      background: rgba(68, 214, 140, 0.12);
+      background: rgba(95, 208, 143, 0.12);
     }
     .bench-slot.merge-over {
       border-color: var(--amber);
-      background: rgba(245, 184, 65, 0.18);
+      background: rgba(242, 193, 78, 0.16);
     }
     .bench-slot.lens-over {
       border-color: var(--cyan);
-      background: rgba(92, 225, 230, 0.18);
+      background: rgba(140, 200, 242, 0.16);
     }
     .bench-slot.selected {
       border-color: var(--cyan);
@@ -683,29 +751,65 @@
       color: var(--text-muted);
     }
 
+    .proto-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      border-left: 3px solid var(--amber);
+      color: var(--text-main);
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+    }
+
     /* 出售区 */
     #sell-zone {
       margin: 8px 11px 10px;
-      height: 44px;
-      border: 1.5px dashed #7a3b3b;
-      background: rgba(239, 83, 80, 0.07);
-      border-radius: 7px;
+      height: 42px;
+      border: 1.5px dashed #7a4040;
+      background: rgba(232, 87, 79, 0.06);
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      color: #e88b89;
+      color: #e8908a;
       font-size: 12px;
-      font-weight: 700;
       transition: all 0.15s;
       cursor: pointer;
     }
     #sell-zone.drag-over {
-      background: rgba(239, 83, 80, 0.25);
+      background: rgba(232, 87, 79, 0.22);
       border-color: var(--danger);
       color: #fff;
       transform: scale(1.01);
     }
+
+    /* RUN 阶段：遥测柱状图 */
+    .tele-chart { display: flex; flex-direction: column; gap: 5px; }
+    .tele-chart-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      text-transform: uppercase;
+    }
+    .tele-chart-head span:last-child { color: var(--text-dim); text-transform: none; letter-spacing: 0; }
+    .tele-bars {
+      height: 42px;
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      padding-bottom: 2px;
+      border-bottom: 1px solid var(--line-dim);
+      background: repeating-linear-gradient(0deg, transparent 0 13px, rgba(141, 157, 178, 0.1) 13px 14px);
+    }
+    .tele-bars i {
+      flex: 1;
+      min-height: 1px;
+      background: #6d8098;
+    }
+    .tele-bars i.now { background: #b9c9db; }
 
     /* RUN 阶段右侧统计面板 */
     .run-stats-list {
@@ -716,7 +820,7 @@
     .stat-row {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 4px;
       padding: 6px 8px;
       display: flex;
       flex-direction: column;
@@ -729,6 +833,8 @@
       font-size: 12px;
       font-weight: 700;
     }
+    .stat-row-top > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
+    .stat-row-top .ricon { width: 16px; height: 16px; }
     .stat-row-meta {
       display: flex;
       justify-content: space-between;
@@ -738,22 +844,23 @@
     }
     .stat-bar {
       height: 4px;
-      background: #0b1014;
-      border-radius: 2px;
+      background: repeating-linear-gradient(90deg, rgba(141, 157, 178, 0.14) 0 5px, transparent 5px 7px);
       overflow: hidden;
     }
     .stat-bar-fill {
       height: 100%;
+      -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
+      mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
       background: var(--cyan);
     }
     .stat-badge-warn { color: var(--danger); font-weight: 700; }
     .stat-badge-ok { color: var(--emerald); }
 
     .active-proto-chip {
-      background: #1a242d;
-      border: 1px solid #3c4f60;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-left: 3px solid var(--amber);
-      border-radius: 5px;
+      border-radius: 3px;
       padding: 5px 8px;
       display: flex;
       flex-direction: column;
@@ -762,12 +869,12 @@
     .active-proto-name {
       font-size: 11.5px;
       font-weight: 700;
-      color: #ffe094;
+      color: var(--text-main);
     }
     .active-proto-desc {
       font-size: 10.5px;
       color: var(--text-dim);
-      line-height: 1.25;
+      line-height: 1.3;
     }
 
     /* 拖拽幽灵 */
@@ -777,14 +884,16 @@
       z-index: 1000;
       transform: translate(-50%, -50%);
       display: none;
-      background: rgba(20, 28, 36, 0.94);
-      border: 2px solid var(--amber);
-      border-radius: 10px;
+      background: rgba(32, 42, 54, 0.96);
+      border: 1.5px solid var(--line);
+      border-radius: 5px;
       padding: 6px 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
       min-width: 110px;
       text-align: center;
     }
+    #drag-ghost strong { display: inline-flex; align-items: center; gap: 6px; }
+    #drag-ghost .ricon { width: 18px; height: 18px; }
 
     /* 悬停 Tooltip */
     #tooltip {
@@ -792,45 +901,48 @@
       pointer-events: none;
       z-index: 950;
       display: none;
-      width: 248px;
-      background: rgba(13, 19, 24, 0.97);
+      width: 256px;
+      background: rgba(26, 34, 45, 0.98);
       border: 1px solid var(--border-hi);
-      border-top: 2px solid var(--amber);
-      border-radius: 8px;
-      padding: 9px 11px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+      border-radius: 3px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
       font-size: 11.5px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .tt-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
     }
-    .tt-title { font-size: 13px; font-weight: 800; color: var(--text-main); }
+    .tt-title { font-size: 13px; font-weight: 700; color: var(--text-main); display: inline-flex; align-items: center; gap: 6px; }
+    .tt-title .ricon { width: 18px; height: 18px; }
     .tt-lv { color: var(--amber); font-family: var(--font-mono); font-weight: 700; }
     .tt-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 4px;
-      background: #141c23;
-      border-radius: 5px;
+      background: #161d27;
+      border: 1px solid var(--border);
+      border-radius: 3px;
       padding: 5px 7px;
       margin-bottom: 6px;
       font-size: 11px;
     }
     .tt-kv span { color: var(--text-dim); }
     .tt-kv strong { color: var(--text-main); font-family: var(--font-mono); }
-    .tt-desc { color: #c7d6e3; margin-bottom: 5px; }
+    .tt-desc { color: #c3cfdb; margin-bottom: 5px; }
     .tt-hint { color: var(--cyan); font-size: 10.5px; border-top: 1px solid var(--border); padding-top: 4px; }
 
     /* ================= 弹窗 Modal ================= */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(6, 10, 14, 0.82);
-      backdrop-filter: blur(4px);
+      background: rgba(12, 16, 22, 0.8);
+      backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -840,33 +952,42 @@
     .modal-backdrop.open { display: flex; }
 
     .modal-box {
-      background: #131a21;
+      background: var(--bg-panel);
+      background-image:
+        linear-gradient(rgba(141, 157, 178, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(141, 157, 178, 0.045) 1px, transparent 1px);
+      background-size: 32px 32px;
       border: 1px solid var(--border-hi);
-      border-top: 3px solid var(--amber);
-      border-radius: 12px;
+      border-radius: 3px;
       max-width: 820px;
       width: 100%;
       padding: 22px 24px;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
     .modal-title {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--amber);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
       margin: 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-hi);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
+    .modal-title .sub { font-size: 11.5px; color: var(--text-dim); font-weight: 400; letter-spacing: 0.04em; }
     .modal-subtitle {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-dim);
-      margin: -10px 0 0 0;
-      line-height: 1.5;
+      margin: -4px 0 0 0;
+      line-height: 1.6;
     }
+    .modal-subtitle strong { color: var(--text-main); }
     .modal-cards {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -881,48 +1002,47 @@
       gap: 8px;
       font-size: 11px;
       color: var(--text-dim);
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .school-legend div {
-      background: #151d24;
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 3px;
       padding: 6px 8px;
     }
     .school-legend b { color: var(--text-main); }
     .choice-card {
       background: var(--bg-card);
-      border: 1.5px solid var(--border-hi);
-      border-radius: 10px;
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
       padding: 14px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      position: relative;
       transition: all 0.16s ease;
     }
     .choice-card:hover {
-      border-color: var(--amber);
-      background: #212e39;
-      transform: translateY(-3px);
-      box-shadow: 0 8px 20px rgba(245, 184, 65, 0.18);
+      border-color: var(--line);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
     }
     .choice-tag {
-      font-size: 10px;
-      font-weight: 800;
+      font-size: 10.5px;
       letter-spacing: 0.06em;
       color: var(--cyan);
       text-transform: uppercase;
     }
     .choice-name {
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--text-main);
     }
     .choice-desc {
-      font-size: 12px;
-      color: #b7c8d6;
-      line-height: 1.45;
+      font-size: 11.5px;
+      color: #b5c3d1;
+      line-height: 1.5;
       flex: 1;
     }
     .choice-foot {
@@ -939,25 +1059,27 @@
     }
     .btn-modal {
       padding: 10px 20px;
-      border-radius: 8px;
-      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      border: 1.5px solid var(--border-hi);
       background: var(--bg-card);
       color: var(--text-main);
+      font-family: var(--font-mono);
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s;
     }
-    .btn-modal:hover { background: var(--bg-card-hover); border-color: var(--cyan); }
+    .btn-modal:hover { background: var(--bg-card-hover); border-color: var(--line); }
     .btn-modal.primary {
-      background: linear-gradient(180deg, #e6a82e 0%, #c48414 100%);
-      color: #101519;
-      border-color: #f5c962;
+      background: #2b3746;
+      color: var(--text-main);
+      border-color: #9aabbf;
     }
+    .btn-modal.primary:hover { background: #34435a; border-color: #c4d1df; }
     .btn-modal.emerald {
-      background: linear-gradient(180deg, #3fd186 0%, #249c5e 100%);
-      color: #081710;
-      border-color: #79f2b3;
+      background: #1d3a2e;
+      color: #9af0bf;
+      border-color: var(--emerald);
     }
 
     .summary-grid {
@@ -967,18 +1089,18 @@
     }
     .summary-box {
       background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      border: 1px solid var(--border-hi);
+      border-radius: 3px;
       padding: 10px;
       text-align: center;
     }
     .summary-box-label { font-size: 11px; color: var(--text-dim); }
-    .summary-box-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--cyan); margin-top: 4px; }
+    .summary-box-val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--text-main); margin-top: 4px; }
 
     /* Toast 提示 */
     #toast-wrap {
       position: fixed;
-      bottom: 50px;
+      bottom: 54px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 900;
@@ -988,14 +1110,14 @@
       pointer-events: none;
     }
     .toast {
-      background: rgba(17, 23, 28, 0.95);
-      border: 1px solid var(--amber);
+      background: rgba(26, 34, 45, 0.97);
+      border: 1px solid var(--border-hi);
+      border-left: 3px solid var(--amber);
       color: var(--text-main);
       padding: 6px 14px;
-      border-radius: 6px;
+      border-radius: 3px;
       font-size: 12px;
-      font-weight: 600;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
       animation: fadeToast 1.8s forwards;
     }
     @keyframes fadeToast {
@@ -1010,49 +1132,56 @@
   <div id="app">
     <!-- ================= 顶部 HUD ================= -->
     <header id="top-hud">
-      <div class="hud-brand">
+      <div class="hud-cell hud-brand" title="5 大关 × 3 小关">
+        <span class="hud-stage" id="hud-stage-label">STAGE 1-1</span>
+        <span class="hud-sep s1">//</span>
         <span class="hud-brand-title">UNKNOWN PROTOCOL</span>
-        <span class="hud-stage" id="hud-stage-label">大关 1/5 · 小关 1/3</span>
+        <span class="hud-sep s2">//</span>
+        <span class="hud-brand-sub" id="hud-stage-sub">大关 1/5 · 小关 1/3</span>
       </div>
 
-      <div class="hud-pill hud-lives" title="生命值：未达标扣 1 条命并重打本关，归零则本局失败">
-        <span class="hud-pill-label">生命</span>
+      <div class="hud-cell hud-pill hud-lives" title="生命值：未达标扣 1 条命并重打本关，归零则本局失败">
         <span class="hud-hearts" id="hud-hearts"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></span>
       </div>
 
-      <div class="hud-score-wrap">
-        <div class="hud-score-labels">
-          <span class="hud-score-val" id="hud-score">0</span>
-          <span class="hud-score-target">目标: <strong id="hud-target">350</strong></span>
-        </div>
-        <div class="score-bar-track">
-          <div class="score-bar-fill" id="hud-score-bar"></div>
+      <div class="hud-cell hud-score-wrap" title="本关得分 / 目标分">
+        <div class="score-frame">
+          <div class="score-bar-track">
+            <div class="score-bar-fill" id="hud-score-bar"></div>
+            <span class="score-marker" id="hud-score-marker"></span>
+          </div>
+          <span class="hud-score-text"><span class="hud-score-val" id="hud-score">0</span> / <span class="hud-score-target" id="hud-target">350</span> PTS</span>
         </div>
       </div>
 
-      <div class="hud-pill" title="本小关倒计时">
-        <span class="hud-pill-label">倒计时</span>
+      <div class="hud-cell hud-pill" title="本小关倒计时">
+        <span class="hud-pill-label">TIME</span>
         <span class="hud-pill-val val-timer" id="hud-timer">22.0s</span>
       </div>
 
-      <div class="hud-pill" title="当前可用资金">
-        <span class="hud-pill-label">资金</span>
-        <span class="hud-pill-val val-gold" id="hud-gold">$22</span>
-      </div>
-
-      <div class="hud-od" title="回收能量提升动力槽等级，所有新产出卡牌倍率 ×1.35^等级">
+      <div class="hud-cell hud-od" title="回收能量提升动力槽等级，所有新产出卡牌倍率 ×1.35^等级">
         <div class="hud-od-top">
-          <span class="hud-od-lv" id="hud-od-lv">动力槽 Lv.0</span>
+          <span class="hud-od-lv" id="hud-od-lv">动力槽 LV.0</span>
           <span class="hud-od-mult" id="hud-od-mult">×1.00</span>
         </div>
         <div class="od-track"><div class="od-fill" id="hud-od-bar"></div></div>
       </div>
 
-      <div class="hud-controls">
-        <button class="btn-sm active" id="btn-speed" title="切换运转倍速">1x</button>
-        <button class="btn-sm" id="btn-mute" title="开关合成音效">🔊</button>
+      <div class="hud-cell hud-controls">
+        <div class="seg" id="speed-seg" title="运转倍速">
+          <button data-speed="1" class="on">1x</button><button data-speed="2">2x</button><button data-speed="3">3x</button>
+        </div>
+        <button class="btn-sm" id="btn-mute" title="开关合成音效"></button>
         <button class="btn-sm" id="btn-newrun" title="重新开始新局">重开</button>
-        <button id="btn-primary">▶ 启动产线</button>
+      </div>
+
+      <div class="hud-cell hud-pill" title="当前可用资金">
+        <span class="hud-pill-val val-gold" id="hud-gold">$22</span>
+        <span class="hud-pill-label" style="color:var(--amber)">GOLD</span>
+      </div>
+
+      <div class="hud-cell" style="padding:0 8px;">
+        <button id="btn-primary">▶ 启动产线<small>[SPACE]</small></button>
       </div>
     </header>
 
@@ -1087,12 +1216,12 @@
 
   <!-- 拖拽幽灵、悬停 Tooltip 与 Toast -->
   <div id="drag-ghost"></div>
-  <div id="tooltip"></div>
+  <div id="tooltip" class="frame"></div>
   <div id="toast-wrap"></div>
 
   <!-- 通用弹窗（开局蓝图 / 扩张三选一 / 胜利 / 失败） -->
   <div class="modal-backdrop" id="modal-backdrop">
-    <div class="modal-box" id="modal-box"></div>
+    <div class="modal-box frame" id="modal-box"></div>
   </div>
 
   <script>
@@ -1109,13 +1238,13 @@
     const BASE_BELT_SPEED = 128;
 
     const COLORS = {
-      R: { name: "红", hex: "#ef4f5f", bg: "#4a1720", parts: ["R"], basePower: 10 },
-      Y: { name: "黄", hex: "#f3cf4e", bg: "#4a3d14", parts: ["Y"], basePower: 10 },
-      B: { name: "蓝", hex: "#4f8ef7", bg: "#172d4d", parts: ["B"], basePower: 10 },
-      O: { name: "橙", hex: "#f39a46", bg: "#4d2c12", parts: ["R", "Y"], basePower: 18 },
-      G: { name: "绿", hex: "#52d989", bg: "#14422a", parts: ["Y", "B"], basePower: 18 },
-      P: { name: "紫", hex: "#b073f0", bg: "#32194a", parts: ["R", "B"], basePower: 18 },
-      W: { name: "万能", hex: "#d4fbff", bg: "#1c434a", parts: ["W"], basePower: 12 },
+      R: { name: "红", hex: "#e8574f", bg: "#4a1d1c", parts: ["R"], basePower: 10 },
+      Y: { name: "黄", hex: "#efb83a", bg: "#4a3913", parts: ["Y"], basePower: 10 },
+      B: { name: "蓝", hex: "#3f8fe6", bg: "#162c4a", parts: ["B"], basePower: 10 },
+      O: { name: "橙", hex: "#ee8a3e", bg: "#4d2c12", parts: ["R", "Y"], basePower: 18 },
+      G: { name: "绿", hex: "#4cbf7d", bg: "#14422a", parts: ["Y", "B"], basePower: 18 },
+      P: { name: "紫", hex: "#9b72e0", bg: "#32194a", parts: ["R", "B"], basePower: 18 },
+      W: { name: "万能", hex: "#dde8f2", bg: "#2a3644", parts: ["W"], basePower: 12 },
     };
     const BASE_COLOR_KEYS = ["R", "Y", "B"];
 
@@ -1137,49 +1266,49 @@
     // 7种职能鲜明的机器人
     const ROBOT_TYPES = {
       printer: {
-        id: "printer", name: "产牌工", short: "产牌", icon: "🖨", cost: 8,
+        id: "printer", name: "产牌工", short: "产牌", cost: 8,
         role: "供给", chambers: 0, patience: 0, reach: 66,
         interval: [1.15, 0.78, 0.52], powerMult: [1.0, 1.45, 2.15],
         color: "#69d2a3",
         desc: "定时向覆盖的传送带注入卡牌（双轨位会交替双轨出牌）。0镜片出万能牌(35%)；1镜片主产该色(80%)；2镜片直出复合色(40%)；3镜片全光谱复合(50%)。"
       },
       turret: {
-        id: "turret", name: "快枪手", short: "快枪", icon: "🔫", cost: 10,
+        id: "turret", name: "快枪手", short: "快枪", cost: 10,
         role: "高频输出", chambers: 2, patience: 0.75, reach: 66,
         reload: [0.45, 0.34, 0.25], levelMult: [1.0, 2.0, 3.8], normalMult: 1.0,
         color: "#f59d56",
         desc: "2弹仓、极速装填但耐心极低(0.75s)。戴镜片时挑同色牌打出2.2×爆发，耐心耗尽会盲抓杂色哑火(0.45×)；不戴镜片则来牌就抓：碰巧同色照样爆发，凑不上打1.0×常规射击（不会哑火）。"
       },
       cannon: {
-        id: "cannon", name: "重型爆发炮", short: "重炮", icon: "💥", cost: 16,
+        id: "cannon", name: "重型爆发炮", short: "重炮", cost: 16,
         role: "三连核爆", chambers: 3, patience: 2.6, reach: 92,
         reload: [0.65, 0.50, 0.38], levelMult: [1.0, 2.1, 4.2], normalMult: 1.5,
         color: "#ef5b6c",
         desc: "3弹仓宽视野高耐心(2.6s)。3同色超级爆发4.8×并附带色效：红(×1.8穿核)、黄(带面每张卡+18%)、蓝(克隆3连发)，复合色叠加双效！不戴镜片时来牌就抓：碰巧同色照样爆发，凑不上打1.5×常规射击。"
       },
       relay: {
-        id: "relay", name: "中继增幅机", short: "增幅", icon: "⚡", cost: 12,
+        id: "relay", name: "中继增幅机", short: "增幅", cost: 12,
         role: "过路乘算", chambers: 0, patience: 0, reach: 72,
         ampSeen: [1.6, 2.3, 3.3], ampUnseen: [1.25, 1.5, 1.85],
         color: "#5ce1e6",
         desc: "被动不消耗卡牌！经过其视野的可见色牌威力×1.6/2.3/3.3（不可见×1.25）。放在双轨共享位时，卡牌上下行各过一次可叠乘两次！"
       },
       fuser: {
-        id: "fuser", name: "融合加工机", short: "融合", icon: "⚗", cost: 15,
+        id: "fuser", name: "融合加工机", short: "融合", cost: 15,
         role: "合成大核", chambers: 2, patience: 1.8, reach: 72,
         reload: [0.55, 0.42, 0.32], fuseMult: [2.0, 2.8, 4.0],
         color: "#c785f5",
         desc: "抓取2张同色牌融合成1张超强万能牌((P1+P2)×2.0/2.8/4.0)吐回下游供重炮终结！失去耐心拿错牌仅吐出8威力的次品。不戴镜片时任意两张都融合：碰巧同色按正常倍率，凑不上倍率减半（常规融合）。"
       },
       painter: {
-        id: "painter", name: "染色分拣机", short: "染色", icon: "🎨", cost: 12,
+        id: "painter", name: "染色分拣机", short: "染色", cost: 12,
         role: "提纯纠错", chambers: 0, patience: 0, reach: 70,
         cooldown: [0.55, 0.38, 0.24], powerBonus: [1.25, 1.45, 1.75],
         color: "#f3cf4e",
         desc: "被动不消耗卡牌！将经过的牌染成自身镜片主色（2片染复合色、0片转万能）并+25%威力，彻底解决下游机器人拿错牌问题。"
       },
       mint: {
-        id: "mint", name: "回收印钞机", short: "印钞", icon: "💰", cost: 14,
+        id: "mint", name: "回收印钞机", short: "印钞", cost: 14,
         role: "经济超频", chambers: 0, patience: 0, reach: 68,
         cooldown: [0.65, 0.48, 0.34], goldBase: [1, 2, 3], energyBase: [14, 22, 34],
         color: "#ffd166",
@@ -1438,11 +1567,51 @@
     }
 
     function getVisionTint(vision) {
-      if (!vision || vision.length === 0) return "#9fb2c2";
+      if (!vision || vision.length === 0) return "#8d9db2";
       if (vision.length === 1) return COLORS[vision[0]].hex;
       if (vision.length === 2) return COLORS[getCompositeFromPair(vision[0], vision[1])].hex;
-      return "#eef8ff";
+      return "#e6eef6";
     }
+
+    // 线稿图标（24×24 SVG 路径）：DOM 用 <svg>，Canvas 用 Path2D，同一份数据。
+    // 每项为 [路径, 颜色]，颜色为空时用默认线色。
+    const ROBOT_ICONS = {
+      printer: [["M4 9h16v7H4zM7 9V4h10v5M8 16v4h8v-4M10 18h4M16.5 12.5h1"]],
+      turret: [["M3 8.5h8.5v7H3zM5.5 8.5V6.5h4v2M11.5 10h8.5M11.5 14h8.5M20 8.8v2.4M20 12.8v2.4M2.5 18h10"]],
+      cannon: [["M4 13a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0zM13 9.6l6.8-4M14.6 12.5l6.8-4M19.6 5.4l1.9 3.3M7.5 13h4M3.5 20.5h12"]],
+      relay: [["M12 2.5l6.5 9.5-6.5 9.5-6.5-9.5zM12 8l2.8 4-2.8 4-2.8-4zM5.5 12h3.7M14.8 12h3.7"]],
+      fuser: [["M4 5h16l-6 7.5v5.5l-4 2v-7.5zM7 8h10M9 1.8v1.4M15 1.8v1.4"]],
+      painter: [["M10 4l7.5 14H2.5zM1 14.5l12.8-3.3"], ["M13.8 10.8L22 7.6", "#e8574f"], ["M14 11.6L22 11.6", "#efb83a"], ["M14.3 12.4L22 15.6", "#3f8fe6"]],
+      mint: [["M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0zM14.6 9.2c-.6-1-1.6-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2 0 1.3 1.2 1.6 2.6 1.9 1.5.3 2.7.8 2.7 2.1 0 1.2-1.1 2.1-2.7 2.1-1.1 0-2.2-.5-2.8-1.5M12 6v1.8M12 16.6v1.6"]],
+    };
+
+    function robotIconSVG(typeId) {
+      const parts = ROBOT_ICONS[typeId] || [];
+      return `<svg class="ricon" viewBox="0 0 24 24">${parts.map(([d, c]) => `<path d="${d}"${c ? ` style="stroke:${c}"` : ""}/>`).join("")}</svg>`;
+    }
+
+    const iconPathCache = {};
+    function drawRobotIcon(typeId, size, color) {
+      // 以当前原点为中心绘制
+      const parts = ROBOT_ICONS[typeId];
+      if (!parts || typeof Path2D !== "function") return;
+      if (!iconPathCache[typeId]) iconPathCache[typeId] = parts.map(([d, c]) => [new Path2D(d), c]);
+      const k = size / 24;
+      ctx.save();
+      ctx.scale(k, k);
+      ctx.translate(-12, -12);
+      ctx.lineWidth = 1.7;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const [path, c] of iconPathCache[typeId]) {
+        ctx.strokeStyle = c || color;
+        ctx.stroke(path);
+      }
+      ctx.restore();
+    }
+
+    const SPEAKER_SVG = `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg>`;
+    const SPEAKER_MUTED_SVG = `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>`;
 
     function showToast(msg) {
       const wrap = document.getElementById("toast-wrap");
@@ -2390,7 +2559,7 @@
                 robot.fireFlash = 0.22;
                 robot.stats.cardsUsed++;
                 robot.stats.activeTime += 0.35;
-                const pos = beltPosAt(state.topo, card.s);
+                const pos = beltRenderPos(card.s); // 仅用于特效落点：与绘制的卡牌位置一致（含圆角）
                 spawnBeam(slot.x, slot.y, pos.x, pos.y, "#5ce1e6", 2.5, 0.16);
                 spawnFloatText(pos.x, pos.y - 10, `×${finalAmp.toFixed(1)}`, "#5ce1e6", 11);
                 Sound.amp();
@@ -2423,7 +2592,7 @@
               robot.fireFlash = 0.24;
               robot.stats.cardsUsed++;
               robot.stats.activeTime += 0.45;
-              const pos = beltPosAt(state.topo, card.s);
+              const pos = beltRenderPos(card.s); // 仅用于特效落点：与绘制的卡牌位置一致（含圆角）
               spawnBeam(slot.x, slot.y, pos.x, pos.y, COLORS[targetColor].hex, 3, 0.18);
               Sound.paint();
               return;
@@ -2445,7 +2614,7 @@
             if (Math.abs(card.s - cov.sMid) <= 24) {
               const ok = robot.vision.length === 0 || perceiveCard(robot.vision, card) !== "?";
               if (ok) {
-                const pos = beltPosAt(state.topo, card.s);
+                const pos = beltRenderPos(card.s); // 仅用于特效落点：与绘制的卡牌位置一致（含圆角）
                 state.cards.splice(i, 1);
                 const powerBonus = Math.min(3, Math.floor(Math.log10(Math.max(10, card.power)) - 1));
                 const goldGain = def.goldBase[lvIdx] + Math.max(0, powerBonus);
@@ -2545,7 +2714,7 @@
 
     function grabCardIntoChamber(robot, slot, cardIdx, perceived, reloadBase) {
       const card = state.cards.splice(cardIdx, 1)[0];
-      const pos = beltPosAt(state.topo, card.s);
+      const pos = beltRenderPos(card.s); // 仅用于特效落点：与绘制的卡牌位置一致（含圆角）
       robot.chambers.push({ color: card.color, power: card.power, perceived, buffedKeys: card.buffedKeys });
       robot.reloadTimer = reloadBase;
       robot.patienceTimer = robot.maxPatience;
@@ -2901,7 +3070,7 @@
     function openBlueprintModal() {
       state.phase = "MODAL";
       const cardsHtml = BLUEPRINTS.map((bp, i) => `
-        <div class="choice-card" data-bp="${i}">
+        <div class="choice-card frame" data-bp="${i}">
           <span class="choice-tag">${bp.tag}</span>
           <div class="choice-name">${bp.name}</div>
           <div class="choice-desc">${bp.desc}</div>
@@ -2910,7 +3079,7 @@
       `).join("");
 
       openModal(`
-        <h2 class="modal-title"><span>选择开局蓝图 · UNKNOWN PROTOCOL</span><span style="font-size:12px;color:var(--text-dim)">流水线增量原型 · 5 大关 × 3 小关 · 3 条命</span></h2>
+        <h2 class="modal-title"><span>SELECT BLUEPRINT <span class="hud-sep">//</span> 选择开局蓝图</span><span class="sub">UNKNOWN PROTOCOL · 5 大关 × 3 小关 · 3 条命</span></h2>
         <p class="modal-subtitle">
           直接拖拽机器人到传送带工位，无需走路。商店机器人都不带镜片：<strong>镜片（颜色模组）</strong>要从镜片货架一片片收集，收集方式决定本局的颜色构筑。<br>
           未达标扣 1 颗 ♥ 并重打本关，三颗心全碎才算失败。
@@ -2958,7 +3127,7 @@
       const schoolKey = describeColorBuild().key;
       const allOwned = pool.length === 0;
       const cardsHtml = allOwned ? `
-          <div class="choice-card" data-pick-gold="1">
+          <div class="choice-card frame" data-pick-gold="1">
             <span class="choice-tag">协议已全部装载</span>
             <div class="choice-name">改造补贴 +$15</div>
             <div class="choice-desc">你已拥有全部核心协议，本次改造改为发放资金。</div>
@@ -2966,7 +3135,7 @@
           </div>` : pool.map(id => {
         const p = PROTOCOLS[id];
         return `
-          <div class="choice-card" data-pick-proto="${id}">
+          <div class="choice-card frame" data-pick-proto="${id}">
             <span class="choice-tag">${p.tag}${id === schoolKey ? " · 流派保底" : ""}</span>
             <div class="choice-name">${p.name}</div>
             <div class="choice-desc">${p.desc}</div>
@@ -2976,9 +3145,9 @@
       }).join("");
 
       openModal(`
-        <h2 class="modal-title"><span>★ 传送带改造完成！（进入大关 ${state.act}/${TOTAL_ACTS}）</span></h2>
+        <h2 class="modal-title"><span>BELT UPGRADE <span class="hud-sep">//</span> 传送带改造完成</span><span class="sub">进入大关 ${state.act}/${TOTAL_ACTS}</span></h2>
         <p class="modal-subtitle">${desc}</p>
-        <div style="font-size:12px;color:var(--amber);font-weight:700;">${allOwned ? "核心协议已集齐：" : "免费选择 1 项改写产线规则的核心协议："}</div>
+        <div class="sec-head"><span><span class="en">CORE PROTOCOL</span><span class="sl">//</span><span class="zh">${allOwned ? "核心协议已集齐" : "免费选择 1 项改写产线规则的核心协议"}</span></span></div>
         <div class="modal-cards">${cardsHtml}</div>
       `);
 
@@ -3005,7 +3174,7 @@
 
     function openVictoryModal() {
       openModal(`
-        <h2 class="modal-title"><span>🏆 产线完全体达成！标准航程胜利</span></h2>
+        <h2 class="modal-title"><span>RUN COMPLETE <span class="hud-sep">//</span> 产线完全体达成！标准航程胜利</span></h2>
         <p class="modal-subtitle">你已成功打通全部 ${TOTAL_ACTS} 大关（${TOTAL_ACTS * 3} 小关）并建成了回环总线！现在可以继续冲击指数级无尽模式（剩余生命保留），或换一套蓝图重开一局。</p>
         <div class="modal-hearts">${heartsHTML(state.lives)}</div>
         <div class="summary-grid">
@@ -3016,7 +3185,7 @@
         </div>
         <div class="modal-actions">
           <button class="btn-modal" id="btn-vic-new">重新开始新局</button>
-          <button class="btn-modal emerald" id="btn-vic-endless">🚀 进入无尽模式（每关 ×2.6）</button>
+          <button class="btn-modal emerald" id="btn-vic-endless">进入无尽模式（每关 ×2.6）</button>
         </div>
       `);
       document.getElementById("btn-vic-new").onclick = () => openBlueprintModal();
@@ -3077,7 +3246,7 @@
 
     function openLifeLostModal(aid) {
       openModal(`
-        <h2 class="modal-title" style="color:var(--danger)"><span>💔 未达标，失去 1 条命（${stageLabel()}）</span></h2>
+        <h2 class="modal-title" style="color:var(--danger)"><span>LIFE LOST <span class="hud-sep">//</span> 未达标，失去 1 条命</span><span class="sub">${stageLabel()}</span></h2>
         <div class="modal-hearts">${heartsHTML(state.lives)}</div>
         <p class="modal-subtitle">本关得分 <strong>${fmtNum(state.score)}</strong> / 目标 <strong>${fmtNum(state.targetScore)}</strong>（差 ${Math.max(0, Math.round((1 - state.score / state.targetScore) * 100))}%）。
           产线、资金与协议都保留，回到整备期<strong>重打本关</strong>，并获得 <strong style="color:var(--amber)">$${aid}</strong> 重整补助。
@@ -3096,7 +3265,7 @@
     function openDefeatModal() {
       const stageStr = stageLabel();
       openModal(`
-        <h2 class="modal-title" style="color:var(--danger)"><span>⚠ 生命耗尽，产线停摆（${stageStr}）</span></h2>
+        <h2 class="modal-title" style="color:var(--danger)"><span>SYSTEM HALT <span class="hud-sep">//</span> 生命耗尽，产线停摆</span><span class="sub">${stageStr}</span></h2>
         <div class="modal-hearts">${heartsHTML(0)}</div>
         <p class="modal-subtitle">本关得分 <strong>${fmtNum(state.score)}</strong> / 目标 <strong>${fmtNum(state.targetScore)}</strong>。回顾一下是否是上游抢牌导致下游断粮，或者颜色构筑没有成型？</p>
         <div class="summary-grid">
@@ -3129,11 +3298,20 @@
     }
 
     let renderedLives = -1;
+    // 只在文字变化时重建按钮内容：HUD 每 0.14s 刷新一次，频繁重建子元素会吞掉落在 [SPACE] 小字上的点击
+    function setPrimaryLabel(btn, html) {
+      if (btn.dataset.label === html) return;
+      btn.innerHTML = html;
+      btn.dataset.label = html;
+    }
+
     function updateHudDOM() {
-      const stageTxt = state.endless
+      document.getElementById("hud-stage-label").textContent = state.endless
+        ? `ENDLESS ${state.subRound}`
+        : `STAGE ${state.act}-${state.subRound}`;
+      document.getElementById("hud-stage-sub").textContent = state.endless
         ? `无尽模式 · 第 ${state.subRound} 关`
         : `大关 ${state.act}/${TOTAL_ACTS} · 小关 ${state.subRound}/3`;
-      document.getElementById("hud-stage-label").textContent = stageTxt;
 
       if (renderedLives !== state.lives) {
         const heartsEl = document.getElementById("hud-hearts");
@@ -3154,6 +3332,9 @@
       const bar = document.getElementById("hud-score-bar");
       bar.style.width = pct.toFixed(1) + "%";
       bar.classList.toggle("met", met);
+      const marker = document.getElementById("hud-score-marker");
+      marker.style.left = pct.toFixed(1) + "%";
+      marker.classList.toggle("met", met);
 
       const timerEl = document.getElementById("hud-timer");
       timerEl.textContent = state.roundTimeLeft.toFixed(1) + "s";
@@ -3161,7 +3342,7 @@
 
       document.getElementById("hud-gold").textContent = "$" + state.gold;
 
-      document.getElementById("hud-od-lv").textContent = `动力槽 Lv.${state.overdriveLevel}`;
+      document.getElementById("hud-od-lv").textContent = `动力槽 LV.${state.overdriveLevel}`;
       document.getElementById("hud-od-mult").textContent = `×${getOverdriveMult().toFixed(2)}`;
       document.getElementById("hud-od-bar").style.width =
         Math.min(100, (state.overdriveEnergy / Math.max(1, state.overdriveNeed)) * 100).toFixed(1) + "%";
@@ -3170,16 +3351,16 @@
       if (state.phase === "SETUP") {
         btn.disabled = false;
         btn.classList.remove("ready-settle");
-        btn.textContent = "▶ 启动产线";
+        setPrimaryLabel(btn, "▶ 启动产线<small>[SPACE]</small>");
       } else if (state.phase === "RUN") {
         if (met) {
           btn.disabled = false;
           btn.classList.add("ready-settle");
-          btn.textContent = "✓ 达标！提前结算";
+          setPrimaryLabel(btn, "✓ 达标·提前结算<small>[SPACE]</small>");
         } else {
           btn.disabled = true;
           btn.classList.remove("ready-settle");
-          btn.textContent = "⚙ 产线运转中...";
+          setPrimaryLabel(btn, "产线运转中…<small>RUNNING</small>");
         }
       } else {
         btn.disabled = true;
@@ -3278,13 +3459,16 @@
         return `
           <div class="shop-card ${offer.sold ? "sold" : ""} ${cant ? "cant-afford" : ""} ${sel ? "selected" : ""}"
                data-drag-kind="shop-robot" data-idx="${idx}">
-            <div class="shop-card-top">
-              <span class="shop-card-name"><span>${def.icon}</span><span>${def.name}</span></span>
-              <span class="shop-price">${offer.sold ? "售罄" : "$" + offer.price}</span>
-            </div>
-            <div class="shop-card-sub">
-              <span>${def.role}</span>
-              ${renderLensDotsHTML(offer.robot.vision)}
+            <span class="ricon-box">${robotIconSVG(def.id)}</span>
+            <div class="shop-card-body">
+              <div class="shop-card-top">
+                <span class="shop-card-name">${def.name}</span>
+                <span class="shop-price">${offer.sold ? "售罄" : "$" + offer.price}</span>
+              </div>
+              <div class="shop-card-sub">
+                <span>${def.role}</span>
+                ${renderLensDotsHTML(offer.robot.vision)}
+              </div>
             </div>
           </div>
         `;
@@ -3298,7 +3482,7 @@
           <div class="lens-offer ${offer.sold ? "sold" : ""} ${cant ? "cant-afford" : ""} ${sel ? "selected" : ""}"
                data-drag-kind="shop-lens" data-idx="${idx}" title="拖到机器人身上装配，或拖进下方「镜片库存」先收着">
             <span style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;">
-              <span class="lens-dot" style="width:12px;height:12px;background:${c.hex};box-shadow:0 0 6px ${c.hex}"></span>
+              <span class="lens-gem" style="background:${c.hex}"></span>
               ${c.name}色镜片
             </span>
             <span class="shop-price">${offer.sold ? "已售" : "$" + offer.price}</span>
@@ -3312,7 +3496,7 @@
             const c = COLORS[ck];
             const sel = state.selectedAction && state.selectedAction.kind === "stash-lens" && state.selectedAction.idx === idx;
             return `<span class="lens-chip ${sel ? "selected" : ""}" data-drag-kind="stash-lens" data-idx="${idx}" title="拖到机器人身上免费装配">
-              <span class="lens-dot" style="background:${c.hex};box-shadow:0 0 5px ${c.hex}"></span>${c.name}</span>`;
+              <span class="lens-gem" style="width:11px;height:11px;background:${c.hex}"></span>${c.name}</span>`;
           }).join("");
 
       const build = describeColorBuild();
@@ -3325,7 +3509,7 @@
             return `
               <div class="proto-offer ${offer.sold ? "sold" : ""} ${cant ? "cant-afford" : ""}" data-buy-proto="${idx}">
                 <div class="proto-top">
-                  <span>◆ ${p.name} <small style="color:var(--cyan);font-weight:600;">[${p.tag}]</small></span>
+                  <span>${p.name}<span class="proto-tag">// ${p.tag}</span></span>
                   <span class="shop-price">${offer.sold ? "已装" : "$" + offer.price}</span>
                 </div>
                 <div class="proto-desc">${p.desc}</div>
@@ -3341,46 +3525,47 @@
         const sel = state.selectedAction && state.selectedAction.kind === "bench" && state.selectedAction.benchIdx === idx;
         return `
           <div class="bench-slot occupied ${sel ? "selected" : ""}" data-bench-idx="${idx}" data-drag-kind="bench">
-            <div style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;">
-              <span>${def.icon}</span><span>${def.short}</span><span style="color:var(--amber);font-size:10px;">L${r.level}</span>
+            ${robotIconSVG(def.id)}
+            <div class="bench-info">
+              <span>${def.short}<span class="lv">L${r.level}</span></span>
+              ${renderLensDotsHTML(r.vision)}
             </div>
-            <div style="margin-top:3px;">${renderLensDotsHTML(r.vision)}</div>
           </div>
         `;
       }).join("");
 
       const activeProtoSummary = state.protocols.length
-        ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${state.protocols.map(id => `<span style="background:#1c2833;border:1px solid #3c4f60;color:#ffe094;border-radius:4px;padding:2px 6px;font-size:10.5px;" title="${PROTOCOLS[id].desc}">◆ ${PROTOCOLS[id].name}</span>`).join("")}</div>`
+        ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${state.protocols.map(id => `<span class="proto-chip" title="${PROTOCOLS[id].desc}">${PROTOCOLS[id].name}</span>`).join("")}</div>`
         : `<span style="font-size:11px;color:var(--text-muted)">暂无已装载协议</span>`;
 
       sb.innerHTML = `
         <div class="side-section">
           <div class="sec-head">
-            <span>整备商店 <span class="sec-head-accent">· 拖拽部署/合成</span></span>
-            <button class="btn-refresh" id="btn-shop-refresh" ${state.gold < state.shop.refreshCost ? "disabled" : ""}>刷新 $${state.shop.refreshCost}</button>
+            <span><span class="en">FACTORY SHOP</span><span class="sl">//</span><span class="zh">整备商店 · 拖拽部署</span></span>
+            <button class="btn-refresh" id="btn-shop-refresh" ${state.gold < state.shop.refreshCost ? "disabled" : ""}>↻ 刷新 <b>$${state.shop.refreshCost}</b></button>
           </div>
           <div class="shop-robots-grid">${rHtml}</div>
           <div class="shop-lens-row">${lHtml}</div>
           <div class="sec-head" style="margin-top:2px;">
-            <span>镜片库存 <span class="lens-count">(${state.lensStash.length})</span></span>
+            <span><span class="en">LENS</span><span class="sl">//</span><span class="zh">镜片库存</span> <span class="lens-count">(${state.lensStash.length})</span></span>
             <span class="lens-count" title="${build.hint}">已装 ${build.html} · <span style="color:var(--amber)">${build.school}</span></span>
           </div>
           <div class="lens-stash" data-lens-stash="1">${stashHtml}</div>
         </div>
 
         <div class="side-section">
-          <div class="sec-head"><span>核心协议商店</span><span style="font-size:10.5px;color:var(--text-muted)">点击购买</span></div>
+          <div class="sec-head"><span><span class="en">PROTOCOLS</span><span class="sl">//</span><span class="zh">核心协议商店</span></span><span class="aux">点击购买</span></div>
           <div class="shop-proto-list">${pHtml}</div>
         </div>
 
         <div class="side-section grow">
-          <div class="sec-head"><span>备战区 (6格)</span><span style="font-size:10.5px;color:var(--text-muted)">暂存或留作合成</span></div>
+          <div class="sec-head"><span><span class="en">BENCH</span><span class="sl">//</span><span class="zh">备战区 6 格</span></span><span class="aux">暂存或留作合成</span></div>
           <div class="bench-grid">${benchHtml}</div>
-          <div class="sec-head" style="margin-top:6px;"><span>已激活协议 (${state.protocols.length})</span></div>
+          <div class="sec-head" style="margin-top:6px;"><span><span class="en">ACTIVE</span><span class="sl">//</span><span class="zh">已激活协议 (${state.protocols.length})</span></span></div>
           ${activeProtoSummary}
         </div>
 
-        <div id="sell-zone" data-sell-zone="1">🗑 拖拽机器人至此出售（退还 60% 资金）</div>
+        <div id="sell-zone" data-sell-zone="1">✕ 拖拽机器人至此出售（退还 60% 资金）</div>
       `;
 
       document.getElementById("btn-shop-refresh").onclick = refreshShop;
@@ -3390,7 +3575,36 @@
       bindSidebarInteractions(sb);
     }
 
+    // 遥测柱状图：按模拟时间每秒采样一次（只用于显示，不影响规则）
+    const teleHist = { sec: 0, lastScore: 0, lastProd: 0, out: [], prod: [] };
+    function sampleTeleHist() {
+      if (state.simTime + 1e-6 < teleHist.sec) {
+        teleHist.sec = 0; teleHist.lastScore = 0; teleHist.out = []; teleHist.prod = [];
+      }
+      const crossed = Math.floor(state.simTime) - teleHist.sec;
+      if (crossed <= 0) return;
+      // 一次跨过多秒时（如截图或卡顿）把得分平均摊到每一秒
+      const perSec = Math.max(0, state.score - teleHist.lastScore) / crossed;
+      for (let k = 0; k < crossed; k++) {
+        const t0 = teleHist.sec;
+        teleHist.out.push(perSec);
+        teleHist.prod.push(state.eventsLog.filter(e => e.kind === "prod" && e.t >= t0 && e.t < t0 + 1).length);
+        teleHist.sec++;
+      }
+      teleHist.lastScore = state.score;
+    }
+    function teleBarsHTML(arr) {
+      const n = 22;
+      const vals = arr.slice(-n);
+      while (vals.length < n) vals.unshift(0);
+      const max = Math.max(1, ...vals);
+      return vals.map((v, i) => `<i class="${i === n - 1 && v > 0 ? "now" : ""}" style="height:${Math.max(2, (v / max) * 100).toFixed(0)}%"></i>`).join("");
+    }
+
     function renderRunSidebar(sb) {
+      sampleTeleHist();
+      const lastOut = teleHist.out.length ? teleHist.out[teleHist.out.length - 1] : 0;
+      const lastProd = teleHist.prod.length ? teleHist.prod[teleHist.prod.length - 1] : 0;
       const entries = Object.entries(state.placed).map(([slotId, robot]) => ({ slotId: Number(slotId), robot }));
       entries.sort((a, b) => (b.robot.stats.score - a.robot.stats.score) || (b.robot.stats.cardsUsed - a.robot.stats.cardsUsed));
       const maxScore = Math.max(1, ...entries.map(e => e.robot.stats.score));
@@ -3415,7 +3629,7 @@
             return `
               <div class="stat-row" data-hover-slot="${slotId}">
                 <div class="stat-row-top">
-                  <span>${def.icon} ${def.name} <small style="color:var(--amber)">L${robot.level}</small> ${renderLensDotsHTML(robot.vision)}</span>
+                  <span>${robotIconSVG(def.id)} ${def.name} <small style="color:var(--amber)">L${robot.level}</small> ${renderLensDotsHTML(robot.vision)}</span>
                   ${rightStat}
                 </div>
                 <div class="stat-row-meta">
@@ -3432,18 +3646,29 @@
         ? `<div style="font-size:11px;color:var(--text-muted)">本局尚未装载核心协议</div>`
         : state.protocols.map(id => `
             <div class="active-proto-chip">
-              <div class="active-proto-name">◆ ${PROTOCOLS[id].name}</div>
+              <div class="active-proto-name">${PROTOCOLS[id].name}</div>
               <div class="active-proto-desc">${PROTOCOLS[id].desc}</div>
             </div>
           `).join("");
 
       sb.innerHTML = `
+        <div class="side-section frame" style="margin:8px;border:1px solid var(--border-hi);">
+          <div class="sec-head"><span><span class="en">TELEMETRY &amp; DIAGNOSTICS</span></span></div>
+          <div class="tele-chart">
+            <div class="tele-chart-head"><span>OUTPUT // 每秒得分</span><span>${fmtNum(lastOut)}/s</span></div>
+            <div class="tele-bars">${teleBarsHTML(teleHist.out)}</div>
+          </div>
+          <div class="tele-chart">
+            <div class="tele-chart-head"><span>PRODUCTION // 每秒产牌</span><span>${lastProd}/s</span></div>
+            <div class="tele-bars">${teleBarsHTML(teleHist.prod)}</div>
+          </div>
+        </div>
         <div class="side-section grow">
-          <div class="sec-head"><span>实时产线监控 (${entries.length} 台)</span><span style="color:var(--cyan)">运行中诊断</span></div>
+          <div class="sec-head"><span><span class="en">UNITS</span><span class="sl">//</span><span class="zh">实时产线监控 (${entries.length} 台)</span></span></div>
           <div class="run-stats-list" id="run-stats-list">${rowsHtml}</div>
         </div>
         <div class="side-section" style="max-height:210px;overflow-y:auto;">
-          <div class="sec-head"><span>生效中的核心协议 (${state.protocols.length})</span></div>
+          <div class="sec-head"><span><span class="en">PROTOCOLS</span><span class="sl">//</span><span class="zh">生效中 (${state.protocols.length})</span></span></div>
           ${protosHtml}
         </div>
       `;
@@ -3507,7 +3732,7 @@
 
       tt.innerHTML = `
         <div class="tt-head">
-          <span class="tt-title">${def.icon} ${def.name}</span>
+          <span class="tt-title">${robotIconSVG(def.id)} ${def.name}</span>
           <span class="tt-lv">Lv.${robot.level} ${"★".repeat(robot.level)}</span>
         </div>
         <div class="tt-grid">
@@ -3616,7 +3841,7 @@
         el.onpointerdown = (ev) => {
           if (ev.button !== 0 || offer.sold) return;
           const def = ROBOT_TYPES[offer.robot.type];
-          beginDragPointer(ev, { kind: "shop-robot", idx }, `<div><strong>${def.icon} ${def.name}</strong></div><div>${renderLensDotsHTML(offer.robot.vision)}</div>`);
+          beginDragPointer(ev, { kind: "shop-robot", idx }, `<div><strong>${robotIconSVG(def.id)} ${def.name}</strong></div><div>${renderLensDotsHTML(offer.robot.vision)}</div>`);
         };
       });
 
@@ -3672,7 +3897,7 @@
           }
           if (r) {
             const def = ROBOT_TYPES[r.type];
-            beginDragPointer(ev, { kind: "bench", benchIdx: bIdx }, `<div><strong>${def.icon} ${def.name} L${r.level}</strong></div><div>${renderLensDotsHTML(r.vision)}</div>`);
+            beginDragPointer(ev, { kind: "bench", benchIdx: bIdx }, `<div><strong>${robotIconSVG(def.id)} ${def.name} L${r.level}</strong></div><div>${renderLensDotsHTML(r.vision)}</div>`);
           }
         };
       });
@@ -3710,7 +3935,7 @@
         if (slot && state.placed[slot.id]) {
           const r = state.placed[slot.id];
           const def = ROBOT_TYPES[r.type];
-          beginDragPointer(ev, { kind: "slot", slotId: slot.id }, `<div><strong>${def.icon} ${def.name} L${r.level}</strong></div><div>${renderLensDotsHTML(r.vision)}</div>`);
+          beginDragPointer(ev, { kind: "slot", slotId: slot.id }, `<div><strong>${robotIconSVG(def.id)} ${def.name} L${r.level}</strong></div><div>${renderLensDotsHTML(r.vision)}</div>`);
         } else {
           state.selectedAction = null;
           updateHudDOM();
@@ -3849,32 +4074,121 @@
     });
 
     /* =========================================================================
-       12. Canvas 渲染引擎（清晰工业风 + 实时视野锥 + 卡牌与激光）
+       12. Canvas 渲染引擎（蓝图风：深蓝网格 + 细线面板 + 圆角管道 + 扇形视野）
        ========================================================================= */
+    const BELT_R = 34;          // 传送带拐角圆角半径（只影响绘制，不影响模拟里程）
+    const INK = {
+      bg: "#19212c",
+      gridMinor: "rgba(141, 157, 178, 0.06)",
+      gridMajor: "rgba(141, 157, 178, 0.13)",
+      cross: "rgba(176, 192, 212, 0.38)",
+      panel: "#1d2530",
+      panelHi: "#243040",
+      edge: "#3d4a5b",
+      line: "#8d9db2",
+      lineDim: "#5d6d82",
+      ink: "#d3dce6",
+      pill: "#b9c5d2",
+      pillText: "#151c25",
+      gold: "#f2c14e",
+      red: "#e8574f",
+      green: "#5fd08f",
+      cyan: "#8cc8f2",
+    };
+
+    // 估算文本宽度（避免依赖 measureText）
+    function textW(text, size) {
+      let w = 0;
+      for (const ch of String(text)) w += ch.charCodeAt(0) > 255 ? size : size * 0.6;
+      return w;
+    }
+
+    function drawPanel(x, y, w, h, r, fill, stroke, lw, brackets) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      if (brackets) {
+        const k = 6, i = 4;
+        ctx.strokeStyle = brackets;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x + i, y + i + k); ctx.lineTo(x + i, y + i); ctx.lineTo(x + i + k, y + i);
+        ctx.moveTo(x + w - i - k, y + i); ctx.lineTo(x + w - i, y + i); ctx.lineTo(x + w - i, y + i + k);
+        ctx.moveTo(x + w - i, y + h - i - k); ctx.lineTo(x + w - i, y + h - i); ctx.lineTo(x + w - i - k, y + h - i);
+        ctx.moveTo(x + i + k, y + h - i); ctx.lineTo(x + i, y + h - i); ctx.lineTo(x + i, y + h - i - k);
+        ctx.stroke();
+      }
+    }
+
+    function drawPill(cx, cy, text, fill, color, stroke = null) {
+      const size = 9;
+      const w = Math.max(30, textW(text, size) + 10);
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, cy - 6.5, w, 13, 3);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
+      ctx.fillStyle = color;
+      ctx.font = `700 ${size}px ${FONT_UI}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy + 0.5);
+    }
+
+    function traceRounded(pts, r) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) ctx.arcTo(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, r);
+      ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    }
+
+    // 绘制用的卡牌位置：直线段与模拟一致，拐角 ±BELT_R 内投影到圆弧上，并带一点翻滚角
+    function beltRenderPos(s) {
+      const segs = state.topo.segments;
+      for (let i = 0; i < segs.length - 1; i++) {
+        const sv = segs[i].s1;
+        if (Math.abs(s - sv) < BELT_R) {
+          const a = segs[i], b = segs[i + 1];
+          const phi = ((s - (sv - BELT_R)) / (2 * BELT_R)) * Math.PI / 2;
+          const cx = a.x2 - a.dx * BELT_R + b.dx * BELT_R;
+          const cy = a.y2 - a.dy * BELT_R + b.dy * BELT_R;
+          const turn = Math.sign(a.dx * b.dy - a.dy * b.dx);
+          return {
+            x: cx + BELT_R * (-Math.cos(phi) * b.dx + Math.sin(phi) * a.dx),
+            y: cy + BELT_R * (-Math.cos(phi) * b.dy + Math.sin(phi) * a.dy),
+            rot: turn * (Math.PI / 4) * Math.sin(2 * phi),
+          };
+        }
+      }
+      const p = beltPosAt(state.topo, s);
+      return { x: p.x, y: p.y, rot: 0 };
+    }
+
+    function traceBeltSub(s0, s1) {
+      const n = Math.max(2, Math.ceil((s1 - s0) / 6));
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const p = beltRenderPos(s0 + (s1 - s0) * (i / n));
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+    }
+
     function renderCanvas(dtAnim) {
       const H = logicalH();
       ctx.clearRect(0, 0, LOGICAL_W, H);
 
-      // 1) 背景工程网格
-      ctx.fillStyle = "#0e151b";
-      ctx.fillRect(0, 0, LOGICAL_W, H);
-      ctx.strokeStyle = "rgba(65, 85, 102, 0.14)";
-      ctx.lineWidth = 1;
-      for (let x = 20; x < LOGICAL_W; x += 40) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-      }
-      for (let y = 20; y < H; y += 40) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke();
-      }
+      // 1) 蓝图网格背景 + 十字准星
+      drawBlueprint(H);
 
       // 2) 顶部评分核心（Score Core Nexus）
       drawScoreCore();
 
-      // 3) 传送带轨道 + 流动人字纹（大关5另有回流管道）
+      // 3) 传送带管道 + 流动人字纹（大关5另有回流管道）
       drawRingPipe();
       drawConveyorBelt();
 
-      // 4) 视野覆盖区（在卡牌下方渲染，确保绝不遮挡卡牌清晰度）
+      // 4) 扇形视野与覆盖带（在卡牌下方渲染，不遮挡卡牌）
       drawVisionCones();
 
       // 5) 传送带上的卡牌
@@ -3890,67 +4204,110 @@
       drawEffects(dtAnim);
     }
 
+    function drawBlueprint(H) {
+      ctx.fillStyle = INK.bg;
+      ctx.fillRect(0, 0, LOGICAL_W, H);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = INK.gridMinor;
+      ctx.beginPath();
+      for (let x = 40; x < LOGICAL_W; x += 40) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+      for (let y = 40; y < H; y += 40) { ctx.moveTo(0, y + 0.5); ctx.lineTo(LOGICAL_W, y + 0.5); }
+      ctx.stroke();
+      ctx.strokeStyle = INK.gridMajor;
+      ctx.beginPath();
+      for (let x = 160; x < LOGICAL_W; x += 160) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+      for (let y = 160; y < H; y += 160) { ctx.moveTo(0, y + 0.5); ctx.lineTo(LOGICAL_W, y + 0.5); }
+      ctx.stroke();
+      // 主网格交点上的十字准星
+      ctx.strokeStyle = INK.cross;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let x = 160; x < LOGICAL_W; x += 320) {
+        for (let y = 160; y < H; y += 320) {
+          ctx.moveTo(x - 9, y + 0.5); ctx.lineTo(x + 10, y + 0.5);
+          ctx.moveTo(x + 0.5, y - 9); ctx.lineTo(x + 0.5, y + 10);
+        }
+      }
+      ctx.stroke();
+      // 内框
+      ctx.strokeStyle = "rgba(141, 157, 178, 0.2)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(3.5, 3.5, LOGICAL_W - 7, H - 7);
+    }
+
     function drawScoreCore() {
       const cx = LOGICAL_W / 2;
-      const cy = 18;
+      const cy = 17;
       const met = state.score >= state.targetScore;
       const pulse = state.corePulse;
 
       ctx.save();
-      ctx.fillStyle = met ? "rgba(68, 214, 140, 0.18)" : "rgba(92, 225, 230, 0.12)";
-      ctx.beginPath();
-      ctx.roundRect(cx - 110 - pulse * 8, 2, 220 + pulse * 16, 26, 13);
-      ctx.fill();
-      ctx.strokeStyle = met ? "#44d68c" : "#5ce1e6";
-      ctx.lineWidth = 1.5 + pulse * 1.5;
-      ctx.stroke();
+      const w = 236 + pulse * 10;
+      const edge = met ? INK.green : (pulse > 0.05 ? "#c5d0dc" : INK.line);
+      drawPanel(cx - w / 2, 4, w, 26, 4, INK.panel, edge, 1.2 + pulse * 1.2, met ? INK.green : INK.lineDim);
 
-      ctx.fillStyle = met ? "#79f2b3" : "#bfeff5";
-      ctx.font = `700 11px ${FONT_MONO}`;
+      // 准星图标
+      const rx = cx - w / 2 + 18;
+      ctx.strokeStyle = met ? INK.green : INK.gold;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(rx, cy, 5.5, 0, Math.PI * 2);
+      ctx.moveTo(rx - 9, cy); ctx.lineTo(rx - 6.5, cy);
+      ctx.moveTo(rx + 6.5, cy); ctx.lineTo(rx + 9, cy);
+      ctx.moveTo(rx, cy - 9); ctx.lineTo(rx, cy - 6.5);
+      ctx.moveTo(rx, cy + 6.5); ctx.lineTo(rx, cy + 9);
+      ctx.stroke();
+      ctx.fillStyle = met ? INK.green : INK.gold;
+      ctx.beginPath();
+      ctx.arc(rx, cy, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = met ? "#9af0bf" : INK.ink;
+      ctx.font = `700 10.5px ${FONT_MONO}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(met ? "★ 评分核心 · 目标已达成 ★" : "◎ 评分核心 · SCORE NEXUS ◎", cx, cy - 2);
+      ctx.fillText(met ? "TARGET MET // 目标达成" : "SCORE NEXUS // 评分核心", cx + 8, cy + 0.5);
 
       // 三色轮转：核心右侧三盏灯，亮起表示该色在 6 秒窗口内打出过爆发
       if (hasProto("tri_rotation")) {
-        const lx = cx + 134;
+        const lx = cx + w / 2 + 16;
         BASE_COLOR_KEYS.forEach((c, i) => {
           const lit = state.phase === "RUN" && state.simTime - state.triLast[c] <= 6;
           ctx.beginPath();
-          ctx.arc(lx + i * 15, cy - 2, 5, 0, Math.PI * 2);
-          ctx.fillStyle = lit ? COLORS[c].hex : "#1a242c";
-          if (lit) { ctx.shadowColor = COLORS[c].hex; ctx.shadowBlur = 8; }
+          ctx.roundRect(lx + i * 15 - 5, cy - 5, 10, 10, 2);
+          ctx.fillStyle = lit ? COLORS[c].hex : INK.panel;
           ctx.fill();
-          ctx.shadowBlur = 0;
           ctx.strokeStyle = COLORS[c].hex;
           ctx.lineWidth = 1.2;
           ctx.stroke();
         });
         if (state.phase === "RUN") {
-          ctx.fillStyle = "#cfe3ef";
+          ctx.fillStyle = INK.ink;
           ctx.font = `700 10px ${FONT_MONO}`;
           ctx.textAlign = "left";
-          ctx.fillText(`×${getTriRotationMult().toFixed(2)}`, lx + 40, cy - 2);
+          ctx.fillText(`×${getTriRotationMult().toFixed(2)}`, lx + 40, cy + 0.5);
         }
       }
       ctx.restore();
     }
 
-    // 回环总线：右侧回流管道（不可被机器人处理），管道内的牌显示为流动光点
+    // 回环总线：右侧回流管道（不可被机器人处理），管道内的牌显示为流动小方块
     function drawRingPipe() {
       const ring = state.topo.ring;
       if (!ring) return;
       ctx.save();
-      ctx.lineCap = "round";
+      ctx.lineCap = "butt";
       ctx.lineJoin = "round";
-      ctx.beginPath();
-      ring.path.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = "#1f3640";
-      ctx.lineWidth = 12;
+      traceRounded(ring.path, 16);
+      ctx.strokeStyle = "#75859a";
+      ctx.lineWidth = 14;
       ctx.stroke();
-      ctx.strokeStyle = "rgba(92, 225, 230, 0.55)";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 8]);
+      ctx.strokeStyle = "#1f2833";
+      ctx.lineWidth = 11;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(141, 157, 178, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 7]);
       ctx.lineDashOffset = -((state.phase === "RUN" ? state.simTime : performance.now() / 1000) * 40);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -3958,70 +4315,63 @@
       for (const pc of state.pipeCards) {
         const pos = ringPosAt(ring, pc.t / RING_TRANSIT);
         ctx.beginPath();
-        ctx.arc(pos.x, pos.y, 5, 0, Math.PI * 2);
+        ctx.roundRect(pos.x - 4.5, pos.y - 4.5, 9, 9, 2);
         ctx.fillStyle = COLORS[pc.color].hex;
-        ctx.shadowColor = COLORS[pc.color].hex;
-        ctx.shadowBlur = 8;
         ctx.fill();
-        ctx.shadowBlur = 0;
       }
 
       // 管道标签
-      ctx.fillStyle = "rgba(92, 225, 230, 0.8)";
+      ctx.fillStyle = INK.line;
       ctx.font = `700 9.5px ${FONT_UI}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.save();
       ctx.translate(946, 520);
       ctx.rotate(-Math.PI / 2);
-      ctx.fillText("回流管道 ↑ +25%", 0, -12);
-      ctx.restore();
+      ctx.fillText("RETURN // 回流管道 +25%", 0, -13);
       ctx.restore();
     }
 
     function drawConveyorBelt() {
       const topo = state.topo;
       ctx.save();
-      ctx.lineCap = "round";
+      ctx.lineCap = "butt";
       ctx.lineJoin = "round";
 
-      // 外壳金属轨道
-      ctx.beginPath();
-      topo.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = "#2b3945";
-      ctx.lineWidth = 44;
+      // 圆角管道：外轨线 → 暗缝 → 内轨线 → 带面
+      traceRounded(topo.pts, BELT_R);
+      ctx.strokeStyle = "#75859a";
+      ctx.lineWidth = 48;
       ctx.stroke();
-
-      // 深色履带主体
-      ctx.strokeStyle = "#141c23";
-      ctx.lineWidth = 34;
+      ctx.strokeStyle = "#1a222c";
+      ctx.lineWidth = 45;
       ctx.stroke();
-
-      // 履带内侧微光边线
-      ctx.strokeStyle = "rgba(92, 225, 230, 0.14)";
+      ctx.strokeStyle = "#4d5c70";
+      ctx.lineWidth = 38;
+      ctx.stroke();
+      ctx.strokeStyle = "#222c38";
       ctx.lineWidth = 36;
-      ctx.setLineDash([4, 12]);
       ctx.stroke();
-      ctx.setLineDash([]);
 
-      // 动态方向箭头（清晰指示每层流动方向）
+      // 流动人字纹（拐角圆弧段不画）
       const step = 28;
       const offset = state.phase === "RUN" ? state.beltPhase : (performance.now() * 0.015) % step;
-      ctx.strokeStyle = "rgba(141, 160, 176, 0.25)";
-      ctx.lineWidth = 2;
-
+      ctx.strokeStyle = "rgba(141, 157, 178, 0.32)";
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      const last = topo.segments.length - 1;
       for (const seg of topo.segments) {
-        for (let d = offset; d < seg.len - 8; d += step) {
-          const px = seg.x1 + seg.dx * d;
-          const py = seg.y1 + seg.dy * d;
-          const ang = Math.atan2(seg.dy, seg.dx);
+        const lo = seg.idx === 0 ? 4 : BELT_R + 4;
+        const hi = seg.len - (seg.idx === last ? 8 : BELT_R + 4);
+        const ang = Math.atan2(seg.dy, seg.dx);
+        for (let d = offset; d < hi; d += step) {
+          if (d < lo) continue;
           ctx.save();
-          ctx.translate(px, py);
+          ctx.translate(seg.x1 + seg.dx * d, seg.y1 + seg.dy * d);
           ctx.rotate(ang);
           ctx.beginPath();
-          ctx.moveTo(-5, -7);
+          ctx.moveTo(-3, -6);
           ctx.lineTo(3, 0);
-          ctx.lineTo(-5, 7);
+          ctx.lineTo(-3, 6);
           ctx.stroke();
           ctx.restore();
         }
@@ -4032,7 +4382,7 @@
     function drawVisionCones() {
       const slots = getActiveSlots();
 
-      // A) 已放置机器人的淡色视野范围
+      // A) 已放置机器人的扇形视野
       for (const slot of slots) {
         const r = state.placed[slot.id];
         if (!r) continue;
@@ -4040,10 +4390,10 @@
         const covs = getSlotCoverages(state.topo, slot, def.reach);
         const tint = getVisionTint(r.vision);
         const isHi = state.hoveredSlotId === slot.id;
-        drawCoverageHighlight(slot, covs, tint, isHi ? 0.34 : 0.13, isHi);
+        drawCoverageHighlight(slot, covs, tint, isHi ? 2 : (r.vision.length ? 1 : 0));
       }
 
-      // B) 拖拽/选中预览：实时在传送带上亮起高亮视野锥！
+      // B) 拖拽/选中预览：实时在传送带上亮起扇形视野
       const previewSource = (state.drag && state.drag.active) ? state.drag.source : state.selectedAction;
       if (state.phase === "SETUP" && previewSource && state.hoveredSlotId !== null) {
         const slot = ALL_SLOTS[state.hoveredSlotId];
@@ -4052,157 +4402,240 @@
           if (srcR) {
             const def = ROBOT_TYPES[srcR.type];
             const covs = getSlotCoverages(state.topo, slot, def.reach);
-            const tint = getVisionTint(srcR.vision);
-            drawCoverageHighlight(slot, covs, tint, 0.42, true);
+            drawCoverageHighlight(slot, covs, getVisionTint(srcR.vision), 2);
           }
         }
       }
     }
 
-    function drawCoverageHighlight(slot, covs, colorHex, alpha, showConnector) {
+    // level: 0 = 无镜片淡显，1 = 有镜片，2 = 悬停/预览高亮
+    function drawCoverageHighlight(slot, covs, colorHex, level) {
+      const wedgeA = [0.05, 0.11, 0.22][level];
+      const edgeA = [0.22, 0.5, 0.95][level];
+      const bandA = [0.1, 0.2, 0.36][level];
       ctx.save();
       for (const cov of covs) {
-        ctx.fillStyle = colorHex;
-        ctx.globalAlpha = alpha;
+        // 覆盖带：沿带面（含圆角）描出被覆盖的那一段
+        traceBeltSub(cov.sStart, cov.sEnd);
+        ctx.lineCap = "butt";
+        ctx.strokeStyle = colorHex;
+        ctx.globalAlpha = bandA;
+        ctx.lineWidth = 36;
+        ctx.stroke();
+
+        // 扇形：从机器人张开到带面远侧
+        let p0, p1;
         if (cov.horiz) {
-          ctx.fillRect(cov.lo, cov.y - 17, cov.hi - cov.lo, 34);
-          // 扫描边界线
-          ctx.globalAlpha = Math.min(1, alpha + 0.3);
-          ctx.strokeStyle = colorHex;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(cov.lo, cov.y - 17, cov.hi - cov.lo, 34);
-          if (showConnector) {
-            ctx.globalAlpha = 0.45;
-            ctx.beginPath();
-            ctx.moveTo(slot.x, slot.y);
-            ctx.lineTo(cov.lo, cov.y);
-            ctx.lineTo(cov.hi, cov.y);
-            ctx.closePath();
-            ctx.fill();
-          }
+          const fy = cov.y + (Math.sign(cov.y - slot.y) || 1) * 20;
+          p0 = { x: cov.lo, y: fy }; p1 = { x: cov.hi, y: fy };
         } else {
-          ctx.fillRect(cov.x - 17, cov.lo, 34, cov.hi - cov.lo);
-          ctx.globalAlpha = Math.min(1, alpha + 0.3);
-          ctx.strokeStyle = colorHex;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(cov.x - 17, cov.lo, 34, cov.hi - cov.lo);
-          if (showConnector) {
-            ctx.globalAlpha = 0.45;
-            ctx.beginPath();
-            ctx.moveTo(slot.x, slot.y);
-            ctx.lineTo(cov.x, cov.lo);
-            ctx.lineTo(cov.x, cov.hi);
-            ctx.closePath();
-            ctx.fill();
-          }
+          const fx = cov.x + (Math.sign(cov.x - slot.x) || 1) * 20;
+          p0 = { x: fx, y: cov.lo }; p1 = { x: fx, y: cov.hi };
         }
+        ctx.beginPath();
+        ctx.moveTo(slot.x, slot.y);
+        ctx.lineTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.closePath();
+        ctx.fillStyle = colorHex;
+        ctx.globalAlpha = wedgeA;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(slot.x, slot.y); ctx.lineTo(p0.x, p0.y);
+        ctx.moveTo(slot.x, slot.y); ctx.lineTo(p1.x, p1.y);
+        ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y);
+        ctx.strokeStyle = colorHex;
+        ctx.globalAlpha = edgeA;
+        ctx.lineWidth = level === 2 ? 1.8 : 1.3;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawArrowGlyph(dx, dy, color) {
+      // 圆内箭头，指向 (dx, dy)
+      ctx.save();
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(-7, -2.5); ctx.lineTo(1, -2.5); ctx.lineTo(1, -6.5); ctx.lineTo(8, 0);
+      ctx.lineTo(1, 6.5); ctx.lineTo(1, 2.5); ctx.lineTo(-7, 2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRecycleGlyph(color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      for (let k = 0; k < 3; k++) {
+        ctx.save();
+        ctx.rotate(k * Math.PI * 2 / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, 8.5, -Math.PI / 2 + 0.35, -Math.PI / 2 + 1.55);
+        ctx.stroke();
+        const a = -Math.PI / 2 + 1.75;
+        const hx = Math.cos(a) * 8.5, hy = Math.sin(a) * 8.5;
+        ctx.translate(hx, hy);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(3.2, 0); ctx.lineTo(-2.2, -3); ctx.lineTo(-2.2, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
 
     function drawBeltTerminals() {
-      // 入口（主入口 + Act 3 副入口）
+      // 入口（主入口 + 副入口 / 三号入口）
       state.topo.feeders.forEach((f, idx) => {
+        const dir = beltPosAt(state.topo, f.s + 1).seg;
         ctx.save();
-        ctx.fillStyle = "#1c2a35";
-        ctx.strokeStyle = idx === 0 ? "#44d68c" : "#5ce1e6";
-        ctx.lineWidth = 2;
+        ctx.translate(f.x, f.y);
+        drawPanel(-25, -25, 50, 50, 6, INK.panel, idx === 0 ? INK.line : INK.lineDim, 1.5, INK.lineDim);
         ctx.beginPath();
-        ctx.roundRect(f.x - 24, f.y - 24, 48, 48, 8);
-        ctx.fill();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.strokeStyle = "#c5d0dc";
+        ctx.lineWidth = 2.2;
         ctx.stroke();
-
-        ctx.fillStyle = idx === 0 ? "#44d68c" : "#5ce1e6";
-        ctx.font = `700 10px ${FONT_UI}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(f.label, f.x, f.y - 6);
-        ctx.fillStyle = "#dce8f2";
-        ctx.font = `700 11px ${FONT_MONO}`;
-        ctx.fillText("IN", f.x, f.y + 8);
+        drawArrowGlyph(dir.dx, dir.dy, "#d9e1ea");
+        drawPill(0, 34, f.label, "#2c3846", "#c5d0dc");
         ctx.restore();
       });
 
-      // 末端回收机
+      // 末端回收机 / 回流站
       const rec = state.topo.recycler;
       ctx.save();
-      ctx.fillStyle = "#262014";
-      ctx.strokeStyle = "#f5b841";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(rec.x - 26, rec.y - 25, 52, 50, 8);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#f5b841";
-      ctx.font = `700 10px ${FONT_UI}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(state.topo.ring ? "回流站" : "末端回收", rec.x, rec.y - 7);
-      ctx.font = `700 11px ${FONT_MONO}`;
-      ctx.fillStyle = "#fff1c2";
-      ctx.fillText(state.topo.ring ? "↻⚡$1" : (hasProto("loopback") ? "↺+$1" : "+$1⚡"), rec.x, rec.y + 8);
+      ctx.translate(rec.x, rec.y);
+      drawPanel(-26, -26, 52, 52, 6, INK.panel, INK.line, 1.5, INK.lineDim);
+      drawRecycleGlyph("#d9e1ea");
+      drawPill(0, 35, state.topo.ring ? "回流站 ↻ +$1" : (hasProto("loopback") ? "回收 ↺ +$1" : "回收 +$1 ⚡"), "#2c3846", INK.gold);
       ctx.restore();
     }
 
     function drawCards() {
       for (const card of state.cards) {
-        const pos = beltPosAt(state.topo, card.s);
+        const pos = beltRenderPos(card.s);
         const cDef = COLORS[card.color];
-        const w = 24, h = 28;
+        const S = 24;
+        const darkText = card.color === "Y" || card.color === "W" || card.color === "O";
 
         ctx.save();
         ctx.translate(pos.x, pos.y);
+        if (pos.rot) ctx.rotate(pos.rot);
 
-        // 高威力卡牌发光外环
-        if (card.power >= 40 || card.flash > 0) {
-          ctx.shadowColor = cDef.hex;
-          ctx.shadowBlur = card.power >= 120 ? 14 : 8;
+        // 刚产出 / 被增幅 / 被染色时的白色描边
+        if (card.flash > 0) {
+          ctx.globalAlpha = Math.min(1, card.flash * 2.5);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-S / 2 - 3, -S / 2 - 3, S + 6, S + 6, 6);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        // 高威力卡牌外框
+        if (card.power >= 120) {
+          ctx.strokeStyle = cDef.hex;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(-S / 2 - 2.5, -S / 2 - 2.5, S + 5, S + 5, 5);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
         }
 
-        // 卡牌底板
-        ctx.fillStyle = cDef.bg;
-        ctx.strokeStyle = cDef.hex;
-        ctx.lineWidth = card.color === "W" ? 2.2 : 1.8;
+        // 卡面：纯色方块 + 底部暗边
+        ctx.fillStyle = cDef.hex;
         ctx.beginPath();
-        ctx.roundRect(-w / 2, -h / 2, w, h, 5);
+        ctx.roundRect(-S / 2, -S / 2, S, S, 4);
         ctx.fill();
-        ctx.stroke();
-        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+        ctx.beginPath();
+        ctx.roundRect(-S / 2, S / 2 - 6, S, 6, [0, 0, 4, 4]);
+        ctx.fill();
 
-        // 复合色双色斜角标记
+        // 复合色：顶部双色条
         if (cDef.parts.length === 2) {
           ctx.fillStyle = COLORS[cDef.parts[0]].hex;
-          ctx.fillRect(-w / 2 + 2, -h / 2 + 2, (w - 4) / 2, 4);
+          ctx.fillRect(-S / 2 + 3, -S / 2 + 2, S / 2 - 3, 3);
           ctx.fillStyle = COLORS[cDef.parts[1]].hex;
-          ctx.fillRect(0, -h / 2 + 2, (w - 4) / 2, 4);
-        } else {
-          ctx.fillStyle = cDef.hex;
-          ctx.fillRect(-w / 2 + 2, -h / 2 + 2, w - 4, 4);
+          ctx.fillRect(0, -S / 2 + 2, S / 2 - 3, 3);
         }
-
-        // 图标/威力值
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `800 10px ${FONT_MONO}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const label = card.color === "W" ? "◆" : fmtPower(card.power);
-        ctx.fillText(label, 0, card.color === "W" ? -1 : 4);
-
+        // 万能牌：左上角菱形标记
         if (card.color === "W") {
-          ctx.fillStyle = "#d4fbff";
-          ctx.font = `700 8.5px ${FONT_MONO}`;
-          ctx.fillText(fmtPower(card.power), 0, 9);
+          ctx.fillStyle = "#3a4a5e";
+          ctx.beginPath();
+          ctx.moveTo(-8, -10.5); ctx.lineTo(-5.5, -8); ctx.lineTo(-8, -5.5); ctx.lineTo(-10.5, -8);
+          ctx.closePath();
+          ctx.fill();
           if (card.fused) {
             // 融合产物：紫色角标，提示不能再融合
-            ctx.fillStyle = "#c785f5";
+            ctx.fillStyle = "#9b72e0";
             ctx.beginPath();
-            ctx.arc(w / 2 - 3, -h / 2 + 3, 3, 0, Math.PI * 2);
+            ctx.arc(S / 2 - 4, -S / 2 + 4, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 威力值
+        const label = fmtPower(card.power);
+        ctx.fillStyle = darkText ? "#1d2530" : "#ffffff";
+        ctx.font = `700 ${label.length >= 4 ? 8.5 : 10}px ${FONT_MONO}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, 0, -0.5);
+
+        // 底部小点：被增幅机增幅过的次数
+        const amps = Math.min(4, Object.keys(card.buffedKeys || {}).length);
+        if (amps > 0) {
+          ctx.fillStyle = darkText ? "rgba(29, 37, 48, 0.85)" : "rgba(255, 255, 255, 0.9)";
+          for (let i = 0; i < amps; i++) {
+            ctx.beginPath();
+            ctx.arc((i - (amps - 1) / 2) * 4, 8.2, 1.3, 0, Math.PI * 2);
             ctx.fill();
           }
         }
         ctx.restore();
       }
+    }
+
+    // 机器人运行状态：底部状态牌文字/颜色 + 外圈进度
+    function robotStatus(robot, def) {
+      const lvIdx = robot.level - 1;
+      if (state.phase !== "RUN") return { text: def.short, fill: INK.pill, color: INK.pillText, prog: 0, progColor: INK.line };
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      if (robot.type === "printer") {
+        if (robot.blocked) return { text: "堵塞", fill: INK.red, color: "#ffffff", prog: 1, progColor: INK.red };
+        return { text: "供牌", fill: INK.pill, color: INK.pillText, prog: clamp01(1 - robot.cooldown / def.interval[lvIdx]), progColor: INK.line };
+      }
+      if (robot.type === "relay") {
+        const on = robot.fireFlash > 0;
+        return { text: "增幅", fill: on ? INK.cyan : INK.pill, color: INK.pillText, prog: on ? 1 : 0, progColor: INK.cyan };
+      }
+      if (robot.type === "painter" || robot.type === "mint") {
+        const on = robot.fireFlash > 0;
+        const prog = robot.cooldown > 0 ? clamp01(1 - robot.cooldown / def.cooldown[lvIdx]) : 1;
+        return { text: def.short, fill: on ? INK.gold : INK.pill, color: INK.pillText, prog, progColor: INK.line };
+      }
+      // 射手 / 融合机
+      if (robot.fireFlash > 0.1 && robot.chambers.length === 0) {
+        return { text: robot.type === "fuser" ? "融合" : "开火", fill: "#ffffff", color: INK.pillText, prog: 1, progColor: "#ffffff" };
+      }
+      if (robot.impatient) return { text: "急躁", fill: INK.red, color: "#ffffff", prog: 0, progColor: INK.red };
+      if (robot.reloadTimer > 0) {
+        return { text: "装填", fill: INK.gold, color: INK.pillText, prog: clamp01(1 - robot.reloadTimer / def.reload[lvIdx]), progColor: INK.line };
+      }
+      if (robot.vision.length > 0 && def.patience > 0) {
+        const ratio = clamp01(robot.patienceTimer / robot.maxPatience);
+        const col = ratio > 0.5 ? INK.cyan : (ratio > 0.22 ? INK.gold : INK.red);
+        return { text: robot.chambers.length ? "装填" : "就绪", fill: robot.chambers.length ? INK.gold : INK.pill, color: INK.pillText, prog: ratio, progColor: col };
+      }
+      return { text: robot.chambers.length ? "装填" : "就绪", fill: robot.chambers.length ? INK.gold : INK.pill, color: INK.pillText, prog: 0, progColor: INK.line };
     }
 
     function drawSlotsAndRobots() {
@@ -4216,8 +4649,8 @@
         const hovered = state.hoveredSlotId === slot.id;
 
         // 判断高亮交互状态
-        let borderColor = dual ? "#c99732" : "#344655";
-        let bgColor = dual ? "rgba(245, 184, 65, 0.08)" : "rgba(26, 35, 43, 0.72)";
+        let borderColor = dual ? "#9a7a34" : INK.edge;
+        let bgColor = INK.panel;
         let hintText = null;
 
         if (state.phase === "SETUP" && activeSource && hovered) {
@@ -4225,171 +4658,160 @@
             const cKey = getSourceLensColor(activeSource);
             if (cKey && robot && !robot.vision.includes(cKey) && robot.vision.length < 3) {
               borderColor = COLORS[cKey].hex;
-              bgColor = "rgba(92, 225, 230, 0.22)";
+              bgColor = INK.panelHi;
               hintText = `+${COLORS[cKey].name}镜片`;
             } else {
-              borderColor = "#ef5350";
+              borderColor = INK.red;
               hintText = robot ? "不可装" : "需机器人";
             }
           } else {
             const srcR = getSourceRobot(activeSource);
             if (robot && canMergeRobots(srcR, robot)) {
-              borderColor = "#f5b841";
-              bgColor = "rgba(245, 184, 65, 0.28)";
+              borderColor = INK.gold;
+              bgColor = "#2e2a1c";
               hintText = `★合成 L${Math.min(3, robot.level + srcR.level)}`;
             } else if (!robot) {
-              borderColor = "#44d68c";
-              bgColor = "rgba(68, 214, 140, 0.18)";
+              borderColor = INK.green;
+              bgColor = "#1c2f2a";
               hintText = dual ? "双轨部署!" : "放置";
             } else if (activeSource.kind !== "shop-robot") {
-              borderColor = "#5ce1e6";
-              bgColor = "rgba(92, 225, 230, 0.18)";
+              borderColor = INK.cyan;
+              bgColor = INK.panelHi;
               hintText = "互换";
             }
           }
+        } else if (hovered && robot) {
+          borderColor = INK.line;
         }
 
         ctx.save();
         ctx.translate(slot.x, slot.y);
 
-        // 工位底座
-        ctx.fillStyle = bgColor;
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = hovered || dual ? 2.2 : 1.4;
-        ctx.beginPath();
-        ctx.roundRect(-27, -25, 54, 50, 9);
-        ctx.fill();
-        ctx.stroke();
-
-        // 双轨标记角标
-        if (dual && !robot) {
-          ctx.fillStyle = "rgba(245, 184, 65, 0.85)";
-          ctx.font = `700 9.5px ${FONT_UI}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("双轨位", 0, -4);
-          ctx.fillStyle = "rgba(245, 184, 65, 0.55)";
-          ctx.font = `600 8.5px ${FONT_MONO}`;
-          ctx.fillText("DUAL", 0, 8);
-        } else if (!robot) {
-          ctx.fillStyle = "rgba(141, 160, 176, 0.35)";
-          ctx.font = `600 10px ${FONT_MONO}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("#" + (slot.id + 1), 0, 0);
-        }
-
-        // 如果有机器人 -> 绘制机体
-        if (robot) {
+        if (!robot) {
+          // 空工位：虚线框 + 十字
+          ctx.setLineDash([4, 4]);
+          drawPanel(-27, -27, 54, 54, 6, hintText ? bgColor : "rgba(29, 37, 48, 0.6)", borderColor, hovered || dual ? 1.6 : 1.2, null);
+          ctx.setLineDash([]);
+          if (dual) {
+            ctx.fillStyle = "rgba(242, 193, 78, 0.8)";
+            ctx.font = `700 9.5px ${FONT_UI}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("双轨位", 0, -5);
+            ctx.fillStyle = "rgba(242, 193, 78, 0.5)";
+            ctx.font = `700 8.5px ${FONT_MONO}`;
+            ctx.fillText("DUAL", 0, 8);
+          } else {
+            ctx.strokeStyle = "rgba(141, 157, 178, 0.35)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-5, -3); ctx.lineTo(5, -3);
+            ctx.moveTo(0, -8); ctx.lineTo(0, 2);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(141, 157, 178, 0.4)";
+            ctx.font = `600 8.5px ${FONT_MONO}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("#" + (slot.id + 1), 0, 13);
+          }
+        } else {
           const def = ROBOT_TYPES[robot.type];
-          const kick = robot.recoil > 0 ? Math.sin((robot.recoil / 0.18) * Math.PI) * 4 : 0;
+          const kick = robot.recoil > 0 ? Math.sin((robot.recoil / 0.18) * Math.PI) * 3 : 0;
+          const status = robotStatus(robot, def);
+          const flash = robot.fireFlash > 0;
 
           ctx.save();
           ctx.translate(0, kick);
 
-          // 机器人主体底色
-          ctx.fillStyle = robot.fireFlash > 0 ? "#2a3c4a" : "#18222a";
-          ctx.strokeStyle = robot.impatientFlash > 0 ? "#ef5350" : def.color;
-          ctx.lineWidth = robot.level >= 2 ? 2.5 : 1.8;
+          // 机体面板（四角括号）
+          drawPanel(-27, -27, 54, 54, 7, bgColor,
+            robot.impatientFlash > 0 ? INK.red : borderColor,
+            hovered || dual || robot.level >= 2 ? 1.6 : 1.2, INK.lineDim);
+
+          // 外圈进度轨道
+          ctx.lineCap = "butt";
           ctx.beginPath();
-          ctx.roundRect(-24, -22, 48, 44, 8);
-          ctx.fill();
+          ctx.arc(0, 0, 22.5, 0, Math.PI * 2);
+          ctx.strokeStyle = "#2c3846";
+          ctx.lineWidth = 2;
           ctx.stroke();
+          if (status.prog > 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, 22.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * status.prog);
+            ctx.strokeStyle = status.progColor;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
 
-          // 图标 + 简名
-          ctx.font = "16px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = "#e6eef5"; // text-style glyphs (🖨 ⚗) take fillStyle; color emoji ignore it
-          ctx.fillText(def.icon, 0, -6);
+          // 镜片环：无镜片为整圈浅灰；有镜片按 3 个槽位分段着色
+          if (robot.vision.length === 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, 17.5, 0, Math.PI * 2);
+            ctx.strokeStyle = flash ? "#e6eef6" : "#aab6c4";
+            ctx.lineWidth = 3.2;
+            ctx.stroke();
+          } else {
+            for (let i = 0; i < 3; i++) {
+              const a0 = -Math.PI / 2 + i * (Math.PI * 2 / 3) + 0.12;
+              const a1 = a0 + Math.PI * 2 / 3 - 0.24;
+              ctx.beginPath();
+              ctx.arc(0, 0, 17.5, a0, a1);
+              ctx.strokeStyle = robot.vision[i] ? COLORS[robot.vision[i]].hex : "#46566a";
+              ctx.lineWidth = 3.2;
+              ctx.stroke();
+            }
+          }
 
-          ctx.fillStyle = "#e6eef5";
-          ctx.font = `700 9.5px ${FONT_UI}`;
-          ctx.fillText(def.short, 0, 9);
+          // 内盘 + 线稿图标
+          ctx.beginPath();
+          ctx.arc(0, 0, 15.6, 0, Math.PI * 2);
+          ctx.fillStyle = flash ? "#2c3b4c" : "#161e28";
+          ctx.fill();
+          drawRobotIcon(robot.type, 20, flash ? "#ffffff" : INK.ink);
 
-          // 左上角等级星标
-          ctx.fillStyle = "#f5b841";
-          ctx.font = `800 9px ${FONT_MONO}`;
-          ctx.textAlign = "left";
-          ctx.fillText("★".repeat(robot.level), -21, -15);
+          // 左上角等级（金色小菱形）
+          ctx.fillStyle = INK.gold;
+          for (let i = 0; i < robot.level; i++) {
+            const lx = -19.5 + i * 6.5, ly = -19.5;
+            ctx.beginPath();
+            ctx.moveTo(lx, ly - 2.8); ctx.lineTo(lx + 2.8, ly); ctx.lineTo(lx, ly + 2.8); ctx.lineTo(lx - 2.8, ly);
+            ctx.closePath();
+            ctx.fill();
+          }
 
           // 右上角双轨标识
           if (dual) {
-            ctx.fillStyle = "#f5b841";
+            ctx.fillStyle = INK.gold;
+            ctx.font = `700 8.5px ${FONT_MONO}`;
             ctx.textAlign = "right";
-            ctx.fillText("2×", 21, -15);
+            ctx.textBaseline = "middle";
+            ctx.fillText("2×", 22, -19.5);
           }
 
-          // 底部镜片小点（红/黄/蓝）
-          for (let i = 0; i < 3; i++) {
-            const dx = (i - 1) * 9;
-            ctx.beginPath();
-            ctx.arc(dx, 18, 3.2, 0, Math.PI * 2);
-            if (robot.vision[i]) {
-              ctx.fillStyle = COLORS[robot.vision[i]].hex;
+          // 弹仓：面板顶边上的小卡片
+          if (def.chambers > 0 && state.phase === "RUN") {
+            for (let c = 0; c < def.chambers; c++) {
+              const cx = (c - (def.chambers - 1) / 2) * 11;
+              const loaded = robot.chambers[c];
+              ctx.beginPath();
+              ctx.roundRect(cx - 4.5, -31.5, 9, 9, 2);
+              ctx.fillStyle = loaded ? COLORS[loaded.color].hex : "#141b24";
               ctx.fill();
-            } else {
-              ctx.fillStyle = "#0e151b";
-              ctx.fill();
-              ctx.strokeStyle = "#4c6173";
+              ctx.strokeStyle = loaded ? "#ffffff" : INK.lineDim;
               ctx.lineWidth = 1;
               ctx.stroke();
             }
           }
 
-          // 弹仓进度点（位于机器人上方）
-          if (def.chambers > 0 && state.phase === "RUN") {
-            for (let c = 0; c < def.chambers; c++) {
-              const cx = (c - (def.chambers - 1) / 2) * 11;
-              ctx.beginPath();
-              ctx.arc(cx, -27, 4.2, 0, Math.PI * 2);
-              const loaded = robot.chambers[c];
-              ctx.fillStyle = loaded ? COLORS[loaded.color].hex : "#141d24";
-              ctx.fill();
-              ctx.strokeStyle = loaded ? "#ffffff" : "#4a5f70";
-              ctx.lineWidth = 1.2;
-              ctx.stroke();
-            }
-          }
-
-          // 耐心值进度条（位于机器人下方，绿青 -> 琥珀 -> 闪烁红）；无镜片常规模式不挑牌、没有耐心条
-          if (def.patience > 0 && robot.vision.length > 0 && state.phase === "RUN") {
-            const ratio = Math.max(0, Math.min(1, robot.patienceTimer / robot.maxPatience));
-            ctx.fillStyle = "#090e12";
-            ctx.fillRect(-22, 25, 44, 5);
-            ctx.fillStyle = ratio > 0.5 ? "#5ce1e6" : (ratio > 0.22 ? "#f5b841" : "#ef5350");
-            ctx.fillRect(-21, 26, 42 * ratio, 3);
-          }
-
-          // 产牌工堵车标记
-          if (robot.blocked && state.phase === "RUN") {
-            ctx.fillStyle = "#f5b841";
-            ctx.beginPath();
-            ctx.roundRect(10, -28, 18, 14, 4);
-            ctx.fill();
-            ctx.fillStyle = "#101519";
-            ctx.font = `800 9.5px ${FONT_UI}`;
-            ctx.textAlign = "center";
-            ctx.fillText("堵", 19, -21);
-          }
+          // 底部状态牌（整备期显示名称，运行期显示状态）
+          drawPill(0, 35, status.text, status.fill, status.color);
 
           ctx.restore();
         }
 
         // 拖拽落地提示标签
         if (hintText) {
-          ctx.fillStyle = "rgba(11, 16, 20, 0.92)";
-          ctx.strokeStyle = borderColor;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.roundRect(-30, -40, 60, 16, 4);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#ffffff";
-          ctx.font = `700 10px ${FONT_UI}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(hintText, 0, -32);
+          drawPill(0, -42, hintText, "rgba(20, 26, 35, 0.95)", "#ffffff", borderColor);
         }
 
         ctx.restore();
@@ -4397,7 +4819,7 @@
     }
 
     function drawEffects(dt) {
-      // 激光束
+      // 激光束：彩色光束 + 白色细芯 + 落点光点
       const nextBeams = [];
       for (const b of state.beams) {
         b.t += dt;
@@ -4405,15 +4827,25 @@
           const a = 1 - b.t / b.dur;
           ctx.save();
           ctx.globalAlpha = a;
-          ctx.strokeStyle = b.color;
-          ctx.lineWidth = b.width * (0.6 + 0.5 * a);
           ctx.lineCap = "round";
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = b.width * (0.5 + 0.5 * a);
           ctx.shadowColor = b.color;
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 6;
           ctx.beginPath();
           ctx.moveTo(b.x1, b.y1);
           ctx.lineTo(b.x2, b.y2);
           ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(b.x2, b.y2, 2.2 + 1.5 * a, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
           nextBeams.push(b);
         }
@@ -4429,7 +4861,7 @@
           ctx.save();
           ctx.globalAlpha = (1 - p) * 0.8;
           ctx.strokeStyle = r.color;
-          ctx.lineWidth = 2.5 * (1 - p);
+          ctx.lineWidth = 2 * (1 - p) + 0.5;
           ctx.beginPath();
           ctx.arc(r.x, r.y, 12 + (r.maxR - 12) * p, 0, Math.PI * 2);
           ctx.stroke();
@@ -4447,11 +4879,12 @@
           const p = ft.t / ft.dur;
           ctx.save();
           ctx.globalAlpha = p < 0.7 ? 1 : (1 - (p - 0.7) / 0.3);
-          ctx.font = `800 ${ft.size}px ${FONT_MONO}, ${FONT_UI}`;
+          ctx.font = `700 ${ft.size}px ${FONT_MONO}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.strokeStyle = "rgba(8, 12, 16, 0.9)";
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(20, 26, 35, 0.95)";
+          ctx.lineWidth = 3.5;
+          ctx.lineJoin = "round";
           const y = ft.y - p * 28;
           ctx.strokeText(ft.text, ft.x, y);
           ctx.fillStyle = ft.color;
@@ -4474,16 +4907,19 @@
       }
     };
 
-    document.getElementById("btn-speed").onclick = () => {
-      state.simSpeed = state.simSpeed === 1 ? 2 : (state.simSpeed === 2 ? 3 : 1);
-      const btn = document.getElementById("btn-speed");
-      btn.textContent = state.simSpeed + "x";
-      Sound.click();
-    };
+    document.querySelectorAll("#speed-seg [data-speed]").forEach(b => {
+      b.onclick = () => {
+        state.simSpeed = Number(b.dataset.speed);
+        document.querySelectorAll("#speed-seg [data-speed]").forEach(x => x.classList.toggle("on", x === b));
+        Sound.click();
+      };
+    });
+
+    document.getElementById("btn-mute").innerHTML = SPEAKER_SVG;
 
     document.getElementById("btn-mute").onclick = () => {
       const m = Sound.toggleMute();
-      document.getElementById("btn-mute").textContent = m ? "🔇" : "🔊";
+      document.getElementById("btn-mute").innerHTML = m ? SPEAKER_MUTED_SVG : SPEAKER_SVG;
     };
 
     document.getElementById("btn-newrun").onclick = () => {
