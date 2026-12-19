@@ -1,0 +1,19 @@
+{
+ "id": "L3",
+ "title": "方向",
+ "chapter": null,
+ "teaches": ["direction", "idler", "jam"],
+ "goalText": "让右边的转盘按箭头方向转。",
+ "worldGain": null,
+ "layers": 1,
+ "shafts": [{"id": "P", "pos": [0, 0]}, {"id": "S1", "pos": [3, 0]}, {"id": "S2", "pos": [1.5, 3.1623]}, {"id": "S3", "pos": [4.5, 3.1623]}, {"id": "O", "pos": [6, 0]}],
+ "power": {"shaft": "P", "type": "handCrank", "dir": "cw"},
+ "fixed": [{"part": "gear_z16", "shaft": "P", "layer": 0}, {"part": "gear_z16", "shaft": "O", "layer": 0}],
+ "slots": [{"id": "s1", "shaft": "S1", "layer": 0}, {"id": "s2", "shaft": "S2", "layer": 0}, {"id": "s3", "shaft": "S3", "layer": 0}],
+ "tray": ["gear_z8", "gear_z12", "gear_z12"],
+ "initial": [],
+ "drivens": [],
+ "display": [{"type": "arrowDial", "shaft": "O", "targetDir": "opposite"}],
+ "goal": {"evalInputRevs": 2, "predicates": [{"type": "direction", "shaft": "O", "dir": "opposite"}]},
+ "solution": [{"slot": "s2", "part": "gear_z12", "rot": 0}, {"slot": "s3", "part": "gear_z12", "rot": 0}]
+}

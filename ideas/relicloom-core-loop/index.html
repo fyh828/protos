@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RelicLoom 核心循环原型</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #2f2c27; --paper: rgba(255, 251, 243, 0.92); --line: rgba(60, 50, 40, 0.14); --gold: #c98f12; --bad: #c43c32; --ok: #2f7d55; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans GB", system-ui, sans-serif; }
+  #bg { position: fixed; inset: 0; background: linear-gradient(180deg, #7fc4bd 0%, #b9dccf 38%, #efe8d6 78%, #f5efe2 100%); }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  .counter { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 10px; font-size: 13px; white-space: nowrap;
+    background: rgba(255, 251, 243, 0.9); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .counter.ghost { background: rgba(255, 255, 255, 0.75); font-style: italic; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  #goalCard { position: absolute; left: 16px; top: 16px; width: min(400px, 42vw); padding: 12px 14px; border-radius: 12px;
+    background: var(--paper); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(40, 30, 20, 0.12); }
+  #goalCard.ok { border-color: rgba(201, 143, 18, 0.7); box-shadow: 0 0 0 2px rgba(255, 191, 46, 0.35), 0 6px 20px rgba(40, 30, 20, 0.12); }
+  #goalCard.jam { border-color: rgba(196, 60, 50, 0.6); }
+  #lvTag { font-size: 12px; letter-spacing: 0.05em; color: #7a6d5c; margin-bottom: 4px; }
+  #goalText { font-size: 16px; line-height: 1.5; font-weight: 600; }
+  #checks:not(:empty) { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .check { display: flex; gap: 8px; font-size: 14px; line-height: 1.45; margin: 2px 0; }
+  .check .mark { font-weight: 700; width: 1em; flex: none; }
+  .check.ok .mark { color: var(--ok); } .check.bad .mark { color: var(--bad); }
+  .head { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .head.ok { color: var(--gold); } .head.bad { color: var(--bad); }
+  #symptom { margin-top: 6px; font-size: 14px; color: #6b5a48; font-style: italic; }
+  #actions { position: absolute; right: 16px; top: 16px; display: flex; gap: 8px; }
+  button { font: inherit; cursor: pointer; }
+  #actions button { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); font-size: 14px;
+    box-shadow: 0 3px 10px rgba(40, 30, 20, 0.1); }
+  #actions button:hover { background: #fff; }
+  #actions button.on { background: #3a3833; color: #fff; }
+  kbd { font: 11px ui-monospace, monospace; padding: 1px 4px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.2); opacity: 0.75; }
+  #hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 70vw; padding: 8px 16px; border-radius: 20px;
+    background: rgba(40, 36, 32, 0.82); color: #fff; font-size: 14px; text-align: center; pointer-events: none; }
+  #hint:empty { display: none; }
+  #hint.bad { background: rgba(196, 50, 40, 0.92); }
+  #hint.gold { background: rgba(160, 110, 10, 0.92); }
+  #legend { position: absolute; left: 16px; bottom: 16px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 251, 243, 0.78);
+    border: 1px solid var(--line); font-size: 12px; line-height: 1.7; pointer-events: none; }
+  #legend b { display: inline-block; min-width: 74px; font-weight: 600; }
+  #links { position: absolute; right: 16px; bottom: 16px; font-size: 12px; }
+  #links a { color: #4a4238; }
+  #tooltip { position: fixed; left: 0; top: 0; display: none; padding: 4px 9px; border-radius: 8px; font-size: 13px; pointer-events: none;
+    background: rgba(30, 28, 25, 0.88); color: #fff; white-space: nowrap; z-index: 5; }
+  #tooltip.bad { background: rgba(196, 50, 40, 0.92); }
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10; }
+  #menu { background: rgba(28, 34, 36, 0.55); backdrop-filter: blur(3px); }
+  .panel { width: min(860px, 94vw); max-height: 92vh; overflow: auto; padding: 24px 28px; border-radius: 16px; background: #fbf7ee;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); position: relative; }
+  .panel h1 { margin: 0 0 6px; font-size: 26px; }
+  .panel .sub { margin: 0 0 16px; color: #6b5f50; line-height: 1.6; font-size: 14px; }
+  #menuStart { padding: 12px 26px; font-size: 17px; border-radius: 12px; border: none; background: #3a3833; color: #fff; }
+  #menuStart:hover { background: #22211e; }
+  #levelGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 14px; }
+  .lvcard { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; min-height: 74px; }
+  .lvcard:hover { border-color: #8a7a62; }
+  .lvcard.done { background: #fdf6e3; }
+  .lvcard .id { font-size: 12px; color: #7a6d5c; }
+  .lvcard .title { font-size: 16px; font-weight: 600; margin: 2px 0; }
+  .lvcard .meta { font-size: 12px; color: #6b5f50; }
+  .tag { font-size: 11px; padding: 0 5px; border-radius: 6px; background: #eee3cc; color: #6b5a3c; }
+  .tag.ch { background: #dde8e4; color: #3d5a52; }
+  .menuFoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #7a6d5c; }
+  .menuFoot button { padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 12px; }
+  #menuClose { position: absolute; right: 16px; top: 14px; border: none; background: none; font-size: 22px; color: #7a6d5c; }
+  .menuControls { margin-top: 14px; font-size: 13px; line-height: 1.8; color: #4a4238; columns: 2; }
+  #awaken { background: rgba(20, 18, 14, 0.35); }
+  #awaken .panel { width: min(440px, 90vw); text-align: center; border: 2px solid rgba(255, 191, 46, 0.7); }
+  #awTitle { font-size: 30px; font-weight: 700; margin: 6px 0 4px; color: #8a5f06; }
+  #awSub { color: #7a6d5c; font-size: 13px; }
+  #awExtra { margin-top: 10px; font-size: 15px; }
+  #awStats { margin: 14px 0 18px; font-size: 14px; color: #4a4238; }
+  #awaken button { padding: 10px 22px; border-radius: 10px; border: 1px solid var(--line); background: #fff; margin: 0 4px; font-size: 15px; }
+  #awNext { background: #3a3833 !important; color: #fff; border: none !important; }
+  #fatal { display: none; position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 16px 20px; max-width: 560px;
+    background: #fff; border: 2px solid var(--bad); border-radius: 10px; white-space: pre-wrap; z-index: 20; }
+  #dbgReport { position: fixed; left: 16px; top: 200px; max-width: 760px; max-height: 70vh; overflow: auto; margin: 0; padding: 12px;
+    background: rgba(20, 24, 30, 0.92); color: #dfe; font-size: 12px; border-radius: 8px; z-index: 30; cursor: pointer; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<div id="hud">
+  <div id="goalCard">
+    <div id="lvTag"></div>
+    <div id="goalText"></div>
+    <div id="checks"></div>
+    <div id="symptom"></div>
+  </div>
+  <div id="actions">
+    <button id="btnGhost" title="半透明演示目标动作（不显示内部零件）">看目标</button>
+    <button id="btnRun">试运转 <kbd>空格</kbd></button>
+    <button id="btnReset" title="零件全部回到开局位置">重置</button>
+    <button id="btnLevels">选关</button>
+  </div>
+  <div id="hint"></div>
+  <div id="legend">
+    <div><b>左键</b>拿起 · 放下 · 取下</div>
+    <div><b>R</b>旋转手里的零件</div>
+    <div><b>Tab</b>切换插槽（前后层）</div>
+    <div><b>右键 / Esc</b>放回托盘</div>
+    <div><b>右键拖拽</b>环绕 · 滚轮缩放</div>
+    <div><b>1 / 2 / 3</b>正面 · 侧面 · 俯视</div>
+    <div><b>空格</b>试运转（Shift 加速）</div>
+  </div>
+  <div id="links">
+    <a href="../../index.html">← 原型列表</a> ·
+    <a href="https://github.com/fyh828/protos/blob/main/ideas/relicloom-core-loop/DESIGN.md" target="_blank" rel="noopener">DESIGN.md</a>
+  </div>
+</div>
+<div id="tooltip"></div>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <button id="menuClose" title="返回当前关">×</button>
+    <h1>RelicLoom · 核心循环原型</h1>
+    <p class="sub">观察 → 组装 → 试运转 → 拆解 → 唤醒。插槽不会告诉你该放什么：看外形、装上去、通电试一试，看错在哪里，拆了再装，直到机械按目标动起来，再把它唤醒。</p>
+    <button id="menuStart">开始</button>
+    <div id="levelGrid"></div>
+    <div class="menuFoot">
+      <span id="menuInfo"></span>
+      <button id="btnExport">导出埋点 JSON</button>
+    </div>
+    <div class="menuControls">
+      <div>左键：拿起零件 / 放到插槽 / 取下已装的零件</div>
+      <div>R：旋转手里的零件 90°</div>
+      <div>Tab：光标附近有几个插槽时切换</div>
+      <div>右键或 Esc：把零件放回托盘</div>
+      <div>右键拖拽：环绕视角；滚轮：缩放</div>
+      <div>1 / 2 / 3：正面 · 侧面 · 俯视机位</div>
+      <div>空格或点动力源：开始 / 停止试运转</div>
+      <div>看目标：半透明演示要达成的动作</div>
+    </div>
+  </div>
+</div>
+
+<div id="awaken" class="overlay">
+  <div class="panel">
+    <div id="awSub"></div>
+    <div id="awTitle"></div>
+    <div id="awExtra"></div>
+    <div id="awStats"></div>
+    <button id="awMenu">选关</button>
+    <button id="awNext">下一关</button>
+  </div>
+</div>
+<div id="fatal"></div>
+
+<script type="module" src="./js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+ "id": "L8",
+ "title": "自己的花",
+ "chapter": "CH15",
+ "teaches": ["free"],
+ "goalText": "没有图纸。做一朵你自己的花。",
+ "worldGain": "自由",
+ "layers": 2,
+ "shafts": [{"id": "P", "pos": [0, 0]}, {"id": "C", "pos": [3, 0]}],
+ "power": {"shaft": "P", "type": "handCrank", "dir": "cw"},
+ "fixed": [],
+ "slots": [{"id": "p0", "shaft": "P", "layer": 0}, {"id": "c0", "shaft": "C", "layer": 0}, {"id": "c1", "shaft": "C", "layer": 1}],
+ "tray": ["gear_z8", "gear_z12", "gear_z12", "gear_z16", "cam_dwell", "cam_egg", "cam_double", "cam_dwell_small"],
+ "initial": [],
+ "drivens": [{"type": "follower", "id": "stem", "shaft": "C", "layer": 1, "axisDeg": 90, "d0": 1.0, "travel": 0.9}],
+ "display": [{"type": "flower", "driven": "stem", "fullOpenLift": 0.8}],
+ "goal": {"evalInputRevs": 2, "predicates": [{"type": "free", "drivens": ["stem"]}]},
+ "solution": [{"slot": "p0", "part": "gear_z12", "rot": 0}, {"slot": "c0", "part": "gear_z12", "rot": 0}, {"slot": "c1", "part": "cam_double", "rot": 0}]
+}

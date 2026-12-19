@@ -5,6 +5,15 @@
 // turn it into a version dropdown.
 window.PROTOTYPES = [
   {
+    title: "RelicLoom: Core Loop",
+    path: "ideas/relicloom-core-loop/",
+    pitch: "Repair small clockwork creatures by fitting gears, cranks and cams onto square shafts, test-running the machine until it moves the way it should, then waking it up. Slots never hint at what goes in them: you read the parts, run the machine and see what went wrong.",
+    status: "prototype",
+    created: "2026-12-19",
+    group: "Ideas",
+    tags: ["3d", "mechanical-puzzle", "three.js"]
+  },
+  {
     title: "Unknown Protocol II",
     path: "ideas/unknown-protocol-ii/",
     pitch: "Build a conveyor-belt factory of color-blind robots from a shop, then watch it run for 22 seconds: robots grab cards in the colors their lenses let them see, fire matching sets for score, and the factory must hit a rising target each round. Lenses are scarce, and how you collect them decides the run's color build: mono, multi, composite or colorless.",

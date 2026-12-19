@@ -1,0 +1,19 @@
+{
+ "id": "L4",
+ "title": "往复",
+ "chapter": null,
+ "teaches": ["crank", "stroke"],
+ "goalText": "让小锤每转一圈敲响一次铃铛。",
+ "worldGain": null,
+ "layers": 2,
+ "shafts": [{"id": "P", "pos": [0, 0]}],
+ "power": {"shaft": "P", "type": "handCrank", "dir": "cw"},
+ "fixed": [],
+ "slots": [{"id": "k0", "shaft": "P", "layer": 0}],
+ "tray": ["crank_s", "crank_m", "gear_z12"],
+ "initial": [],
+ "drivens": [{"type": "slider", "id": "hammer", "shaft": "P", "layer": 0, "drawLayer": 1, "axisDeg": 0, "rodLength": 3.0, "hitAt": 3.9}],
+ "display": [{"type": "hammerBell", "driven": "hammer", "bellAt": 4.0}],
+ "goal": {"evalInputRevs": 2, "predicates": [{"type": "sliderMax", "driven": "hammer", "min": 3.9, "max": 4.1}]},
+ "solution": [{"slot": "k0", "part": "crank_m", "rot": 0}]
+}

@@ -1,0 +1,19 @@
+{
+ "id": "L5",
+ "title": "小机器人",
+ "chapter": "CH01",
+ "teaches": ["phase", "stroke", "mesh"],
+ "goalText": "让小机器人迈开双腿，左右交替、步子稳稳地向前走。",
+ "worldGain": "陪伴",
+ "layers": 3,
+ "shafts": [{"id": "P", "pos": [0, 0]}, {"id": "L", "pos": [3, 0]}],
+ "power": {"shaft": "P", "type": "windUpKey", "dir": "cw"},
+ "fixed": [{"part": "gear_z8", "shaft": "P", "layer": 0}],
+ "slots": [{"id": "l0", "shaft": "L", "layer": 0}, {"id": "l1", "shaft": "L", "layer": 1}, {"id": "l2", "shaft": "L", "layer": 2}],
+ "tray": ["gear_z16", "gear_z8", "crank_m", "crank_m", "crank_s", "crank_l"],
+ "initial": [],
+ "drivens": [{"type": "leg", "id": "legL", "shaft": "L", "layer": 1}, {"type": "leg", "id": "legR", "shaft": "L", "layer": 2}],
+ "display": [{"type": "robot", "legs": ["legL", "legR"]}],
+ "goal": {"evalInputRevs": 4, "predicates": [{"type": "turns", "shaft": "L"}, {"type": "gait", "legs": ["legL", "legR"], "rcMin": 0.9, "rcMax": 1.1, "phaseDeg": 180}]},
+ "solution": [{"slot": "l0", "part": "gear_z16", "rot": 0}, {"slot": "l1", "part": "crank_m", "rot": 0}, {"slot": "l2", "part": "crank_m", "rot": 180}]
+}

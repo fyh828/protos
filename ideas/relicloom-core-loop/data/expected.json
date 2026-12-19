@@ -1,0 +1,10 @@
+{
+ "L1": {"configs": 4, "legal": 3, "success": 1, "runsWrong": 0, "idle": 2, "jam": 0},
+ "L2": {"configs": 14, "legal": 12, "success": 1, "runsWrong": 2, "idle": 9, "jam": 0},
+ "L3": {"configs": 19, "legal": 8, "success": 1, "runsWrong": 4, "idle": 2, "jam": 1},
+ "L4": {"configs": 10, "legal": 10, "success": 4, "runsWrong": 4, "idle": 2, "jam": 0},
+ "L5": {"configs": 2041, "legal": 1629, "success": 4, "runsWrong": 159, "idle": 1466, "jam": 0},
+ "L6": {"configs": 4555, "legal": 690, "success": 4, "runsWrong": 47, "idle": 639, "jam": 0},
+ "L7": {"configs": 796, "legal": 293, "success": 1, "runsWrong": 106, "idle": 186, "jam": 0},
+ "L8": {"configs": 4555, "legal": 690, "success": 48, "runsWrong": 3, "idle": 639, "jam": 0}
+}

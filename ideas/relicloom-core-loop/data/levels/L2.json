@@ -1,0 +1,19 @@
+{
+ "id": "L2",
+ "title": "快与慢",
+ "chapter": null,
+ "teaches": ["ratio"],
+ "goalText": "摇柄转 1 圈，风车要转 3 圈。",
+ "worldGain": null,
+ "layers": 1,
+ "shafts": [{"id": "P", "pos": [0, 0]}, {"id": "O", "pos": [4, 0]}],
+ "power": {"shaft": "P", "type": "handCrank", "dir": "cw"},
+ "fixed": [],
+ "slots": [{"id": "p0", "shaft": "P", "layer": 0}, {"id": "o0", "shaft": "O", "layer": 0}],
+ "tray": ["gear_z8", "gear_z16", "gear_z16", "gear_z24"],
+ "initial": [],
+ "drivens": [],
+ "display": [{"type": "pinwheel", "shaft": "O", "counter": true}],
+ "goal": {"evalInputRevs": 2, "predicates": [{"type": "ratio", "shaft": "O", "value": 3, "tol": 0.02, "dir": "any"}]},
+ "solution": [{"slot": "p0", "part": "gear_z24", "rot": 0}, {"slot": "o0", "part": "gear_z8", "rot": 0}]
+}

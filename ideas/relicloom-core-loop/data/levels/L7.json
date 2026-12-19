@@ -1,0 +1,19 @@
+{
+ "id": "L7",
+ "title": "日月仪",
+ "chapter": "CH06",
+ "teaches": ["compound", "multiOutput"],
+ "goalText": "摇柄转 4 圈，太阳转 1 圈；太阳每转 1 圈，月亮转 2 圈。",
+ "worldGain": "时间",
+ "layers": 3,
+ "shafts": [{"id": "P", "pos": [0, 0]}, {"id": "A", "pos": [3, 0]}, {"id": "S", "pos": [3, 3]}, {"id": "Mo", "pos": [6, 3]}],
+ "power": {"shaft": "P", "type": "handCrank", "dir": "cw"},
+ "fixed": [{"part": "gear_z8", "shaft": "P", "layer": 0}],
+ "slots": [{"id": "a0", "shaft": "A", "layer": 0}, {"id": "a1", "shaft": "A", "layer": 1}, {"id": "s1", "shaft": "S", "layer": 1}, {"id": "s2", "shaft": "S", "layer": 2}, {"id": "m2", "shaft": "Mo", "layer": 2}],
+ "tray": ["gear_z16", "gear_z16", "gear_z16", "gear_z8", "gear_z8", "gear_z12", "gear_z12"],
+ "initial": [],
+ "drivens": [],
+ "display": [{"type": "sunDial", "shaft": "S", "counter": true}, {"type": "moonDial", "shaft": "Mo", "counter": true}],
+ "goal": {"evalInputRevs": 4, "predicates": [{"type": "ratio", "shaft": "S", "value": 0.25, "tol": 0.01, "dir": "any"}, {"type": "ratio", "shaft": "Mo", "value": 0.5, "tol": 0.01, "dir": "any"}]},
+ "solution": [{"slot": "a0", "part": "gear_z16", "rot": 0}, {"slot": "a1", "part": "gear_z8", "rot": 0}, {"slot": "s1", "part": "gear_z16", "rot": 0}, {"slot": "s2", "part": "gear_z16", "rot": 0}, {"slot": "m2", "part": "gear_z8", "rot": 0}]
+}
