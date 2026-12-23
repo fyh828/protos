@@ -1,0 +1,19 @@
+{
+ "id": "L1",
+ "title": "咬合",
+ "chapter": null,
+ "teaches": ["mesh", "collision"],
+ "goalText": "让右边的小风车转起来。",
+ "worldGain": null,
+ "layers": 1,
+ "shafts": [{"id": "P", "pos": [0, 0]}, {"id": "S1", "pos": [3, 0]}, {"id": "O", "pos": [6, 0]}],
+ "power": {"shaft": "P", "type": "handCrank", "dir": "cw"},
+ "fixed": [{"part": "gear_z8", "shaft": "P", "layer": 0}, {"part": "gear_z8", "shaft": "O", "layer": 0}],
+ "slots": [{"id": "s1", "shaft": "S1", "layer": 0}],
+ "tray": ["gear_z8", "gear_z16", "gear_z24"],
+ "initial": [],
+ "drivens": [],
+ "display": [{"type": "pinwheel", "shaft": "O"}],
+ "goal": {"evalInputRevs": 2, "predicates": [{"type": "turns", "shaft": "O"}]},
+ "solution": [{"slot": "s1", "part": "gear_z16", "rot": 0}]
+}

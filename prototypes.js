@@ -11,7 +11,31 @@ window.PROTOTYPES = [
     status: "prototype",
     created: "2026-12-19",
     group: "Ideas",
-    tags: ["3d", "mechanical-puzzle", "three.js"]
+    tags: ["3d", "mechanical-puzzle", "three.js"],
+    versions: [
+      {
+        name: "V2",
+        date: "2026-12-23",
+        path: "ideas/relicloom-core-loop/",
+        notes: [
+          "画面全部重做：手绘水粉质感的 3D，黄铜和蓝灰钢零件、铆钉钢框石板、木质工作台、浮空岛远景",
+          "输出物件重新建模：折纸风车、箭头转盘、小锤和铃铛、小机器人、会开合的花、太阳和月亮",
+          "唤醒第 6 关的花之前，世界像一张褪色的底稿；唤醒之后，颜色从花心涌向整个画面",
+          "新光效：沿传动链流动的光珠、卡死时的撞击火花、唤醒光球和光环",
+          "界面重做：铆钉面板和手写体，每关一张实时渲染的预览图，大小随窗口缩放",
+          "规则、关卡和数值完全不变，通关记录两个版本通用"
+        ]
+      },
+      {
+        name: "V1",
+        date: "2026-12-19",
+        path: "ideas/relicloom-core-loop/v1/",
+        notes: [
+          "首个版本：8 关，11 种零件，完整的组装、试运转、拆解、唤醒循环",
+          "简单几何体加纯色材质的占位画面"
+        ]
+      }
+    ]
   },
   {
     title: "Unknown Protocol II",

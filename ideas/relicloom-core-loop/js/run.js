@@ -2,8 +2,9 @@
 // revolution counters. Works on the shared game state G built by game.js.
 import * as THREE from 'three';
 import * as Lg from './logic.js';
-import { STATE, setSaturation, getSaturation, releaseMaterials } from './scene.js';
-import { createDisplay, ghostMaterial } from './displays.js';
+import { setSaturation, getSaturation, setWave, disposeTree } from './paint.js';
+import { createOrb, lightOrb, createVeil, KIND, GOLD, CREAM, WARM, JAM } from './fx.js';
+import { createDisplay, ghostPaint } from './displays.js';
 import { createPower } from './meshes.js';
 import { describeRun, inputName } from './feedback-text.js';
 import { loadProgress, saveProgress, flowerWords } from './progress.js';
@@ -12,34 +13,6 @@ import * as UI from './ui.js';
 const TAU = Math.PI * 2;
 const INPUT_SPEED = 0.5; // input revolutions per second (Shift = x3)
 const RESET_TIME = 0.3;
-
-// ---------------------------------------------------------------- shared sprite texture
-let glowTex = null;
-function glowTexture() {
-  if (glowTex) return glowTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.25, 'rgba(255,255,255,0.85)');
-  grd.addColorStop(0.6, 'rgba(255,255,255,0.25)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 64, 64);
-  glowTex = new THREE.CanvasTexture(c);
-  glowTex.colorSpace = THREE.SRGBColorSpace;
-  return glowTex;
-}
-
-function makeSprite(color, scale = 0.9) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture(), color, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  s.scale.setScalar(scale);
-  s.renderOrder = 30;
-  return s;
-}
 
 function pathLen(pts) {
   let l = 0;
@@ -105,7 +78,6 @@ export function stopRun(G) {
   G.counts = r.ev.jam ? null : Object.fromEntries(Object.entries(G.angles).map(([k, v]) => [k, Math.abs(v)]));
   const from = {};
   for (const id in G.angles) { const a = G.angles[id]; from[id] = a - Math.round(a); }
-  removePulse(G);
   G.run = null;
   if (G.awaken && G.awaken.stage === 'orb') removeOrb(G);
   G.resetAnim = { t: 0, from };
@@ -119,15 +91,11 @@ export function clearOutcome(G) {
 }
 
 export function abortAll(G) {
-  removePulse(G);
   G.run = null;
   G.resetAnim = null;
   endGhost(G);
-  if (G.awaken) {
-    if (G.awaken.group) G.awaken.group.parent?.remove(G.awaken.group);
-    if (G.awaken.burst) G.awaken.burst.parent?.remove(G.awaken.burst);
-    G.awaken = null;
-  }
+  removeOrb(G);
+  if (G.colorAnim) endColorAnim(G); // leaving mid-flood: the world is already repaired
   UI.hideAwakenCard();
   UI.setRunButton(false);
   UI.clearResult();
@@ -147,13 +115,16 @@ export function update(G, dt) {
   if (G.awaken) updateAwaken(G, dt);
   if (G.ghostView) updateGhost(G, dt);
   if (G.colorAnim) {
+    // colour floods outward from the flower, slowly at first, until it has washed over the sky
     const c = G.colorAnim;
     c.t += dt;
-    const k = Math.min(1, c.t / 2);
-    setSaturation(c.from + (1 - c.from) * k);
-    if (k >= 1) G.colorAnim = null;
+    setWave(c.center, 60 * Math.pow(Math.min(1, c.t / FLOOD_TIME), 2.2));
+    if (c.t >= FLOOD_TIME) endColorAnim(G);
   }
 }
+
+const FLOOD_TIME = 2.8;
+function endColorAnim(G) { G.colorAnim = null; setWave(null, -1); setSaturation(1); }
 
 function updateRun(G, dt) {
   const r = G.run;
@@ -231,64 +202,70 @@ function buildPulse(G, ev) {
     const pts = [shaftPoint(G, c.from, A.z), shaftPoint(G, c.from, z), shaftPoint(G, c.to, z).lerp(shaftPoint(G, c.from, z), 0.5)];
     segs.push({ pts, t0: A.t, dur: pathLen(pts) / V, end: true });
   }
-  const group = new THREE.Group();
-  G.root.add(group);
-  const color = ev.jam ? STATE.red : 0xcffaff;
-  for (const sg of segs) {
-    sg.sprite = makeSprite(color, ev.jam ? 1.0 : 0.85);
-    sg.sprite.visible = false;
-    group.add(sg.sprite);
-  }
-  return { segs, t: 0, group, jam: ev.jam };
+  return { segs, t: 0, jam: ev.jam };
 }
 
+// a bright bead with a fading tail runs down each path, then lingers where the motion ends
+const Q = new THREE.Vector3();
 function updatePulse(G, dt) {
-  const p = G.run.pulse;
+  const p = G.run.pulse, c = p.jam ? JAM : WARM;
   p.t += dt;
   for (const sg of p.segs) {
-    const s = sg.sprite;
-    if (p.t < sg.t0) { s.visible = false; continue; }
-    const k = (p.t - sg.t0) / sg.dur;
-    if (k < 1) {
-      s.visible = true;
-      pointAlong(sg.pts, k, s.position);
-      s.material.opacity = 1;
-    } else if (sg.end) {
-      s.visible = true;
-      s.position.copy(sg.pts[sg.pts.length - 1]);
-      const since = p.t - sg.t0 - sg.dur;
-      s.material.opacity = p.jam ? 0.55 + 0.45 * Math.sin(G.t * 10) : Math.max(0, 1 - since / 1.8);
-      s.scale.setScalar((p.jam ? 1.0 : 0.85) * (1 + 0.25 * Math.sin(since * 8)));
-    } else s.visible = false;
+    const u = p.t - sg.t0;
+    if (u < 0) continue;
+    const len = Math.max(0.01, pathLen(sg.pts)), head = u / sg.dur;
+    for (let i = 0; i < 12; i++) { // tail: 1.6 u long, still draining after the head arrives
+      const k = head - (i * 0.14) / len;
+      if (k < 0 || (k > 1 && i === 0)) continue;
+      if (k > 1) continue;
+      pointAlong(sg.pts, k, Q);
+      const f = 1 - i / 12;
+      G.fx.add(Q, i === 0 ? 0.66 : 0.4 * f + 0.06, c, i === 0 ? 1.5 : 0.95 * f * f, i === 0 ? 2.2 : 0.9, true, 0.75);
+    }
+    if (head >= 1 && sg.end) {
+      const since = u - sg.dur, end = sg.pts[sg.pts.length - 1];
+      if (p.jam) { // redrawn eight times a second, like a hand-animated impact
+        const step = Math.floor(G.t * 8), pop = 1 + 0.9 * Math.max(0, 1 - since / 0.18);
+        G.fx.add(end, (0.78 + 0.1 * Math.sin(step * 2.1)) * pop, JAM, 1, 0, true, 1, KIND.CLASH, step * 1.3);
+      } else {
+        G.fx.add(end, 0.7 * (1 + 0.18 * Math.sin(since * 8)), c, Math.max(0, 1 - since / 1.8) * 1.4, 1.6, true, 0.7);
+      }
+    }
   }
-}
-
-function removePulse(G) {
-  const p = G.run && G.run.pulse;
-  if (p) { p.group.parent?.remove(p.group); p.group.traverse((o) => o.material && o.material.dispose()); G.run.pulse = null; }
 }
 
 // ---------------------------------------------------------------- awakening
 function spawnOrb(G) {
-  const lv = G.level;
-  const P = lv.pos[lv.power.shaft];
-  const g = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 16), new THREE.MeshBasicMaterial({ color: 0xfff3cc }));
-  const halo = makeSprite(STATE.gold, 2.3);
-  const light = new THREE.PointLight(STATE.gold, 10, 8, 1.5);
-  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-  hit.userData.isOrbHit = true;
-  g.add(core, halo, light, hit);
+  const P = G.level.pos[G.level.power.shaft];
+  const g = createOrb();
   g.position.set(P[0], P[1] + 2.7, G.frontZ + 0.9);
   G.root.add(g);
-  G.awaken = { stage: 'orb', group: g, halo, light, core, hit, base: g.position.clone(), t: 0, ev: G.run.ev };
+  G.awaken = { stage: 'orb', group: g, hit: g.userData.hit, base: g.position.clone(), t: 0, trail: [], ev: G.run.ev };
+  G.fx.burst(g.position, { n: 26, speed: 2.4, life: 0.8, size: 0.09, gravity: 0.2 });
 }
 
 function removeOrb(G) {
   const a = G.awaken;
   if (!a) return;
-  a.group.parent?.remove(a.group);
+  if (a.group) { a.group.parent?.remove(a.group); disposeTree(a.group); }
+  lightOrb(null, 0);
   G.awaken = null;
+}
+
+// halo, slow rays of light and a ring of sparkles around the pearl
+function drawOrb(G, a, power) {
+  const p = a.group.position, t = a.t;
+  const grow = Math.min(1, t / 0.45), beat = 1 + 0.08 * Math.sin(t * 5);
+  lightOrb(p, 1.15 * power * grow * beat);
+  // the halo sits at the pearl's centre, so depth keeps it behind the pearl's front half
+  G.fx.add(p, 2.1 * beat * grow, GOLD, 0.6 * power, 0, false, 0.8, KIND.RAYS, t * 0.35);
+  G.fx.add(p, 1.7 * grow, GOLD, 0.5 * power, 0, false, 0.8, KIND.RAYS, 1 - t * 0.22);
+  G.fx.add(p, 1.15 * beat * grow, GOLD, 0.8 * power, 0, false, 0.8);
+  for (let i = 0; i < 9; i++) {
+    const ang = t * (0.9 + 0.06 * i) + i * 2.399, r = (0.62 + 0.24 * Math.sin(t * 1.7 + i * 1.9)) * grow, tilt = 0.5 + 0.35 * Math.sin(i * 1.3);
+    Q.set(p.x + r * Math.cos(ang), p.y + r * Math.sin(ang) * tilt, p.z + r * Math.sin(ang) * (1 - tilt));
+    G.fx.add(Q, 0.1 + 0.05 * Math.sin(t * 6 + i * 2), CREAM, power * (0.7 + 0.5 * Math.sin(t * 4 + i * 1.7)), 1.8, true, 0.3);
+  }
 }
 
 function awakenTarget(G, ev) {
@@ -313,28 +290,9 @@ export function clickOrb(G) {
   a.path = pts;
   a.dur = Math.max(1.3, pathLen(pts) / 6);
   a.target = target;
+  UI.beginAwakening();
   G.sfx.whoosh();
   G.tele.log('awaken', { run: G.stats.runs });
-}
-
-function makeBurst(G, at) {
-  const N = 70;
-  const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(N * 3);
-  const vel = [];
-  for (let i = 0; i < N; i++) {
-    pos.set([at.x, at.y, at.z], i * 3);
-    const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(2 + Math.random() * 3);
-    vel.push(v);
-  }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: STATE.gold, size: 0.22, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: glowTexture(),
-  }));
-  pts.renderOrder = 31;
-  pts.userData.vel = vel;
-  G.root.add(pts);
-  return pts;
 }
 
 function updateAwaken(G, dt) {
@@ -342,36 +300,36 @@ function updateAwaken(G, dt) {
   a.t += dt;
   if (a.stage === 'orb') {
     a.group.position.y = a.base.y + 0.16 * Math.sin(a.t * 3);
-    a.halo.scale.setScalar(2.3 + 0.35 * Math.sin(a.t * 5));
+    drawOrb(G, a, 1);
   } else if (a.stage === 'fly') {
     const k = Math.min(1, a.t / a.dur);
     pointAlong(a.path, easeInOut(k), a.group.position);
-    a.halo.scale.setScalar(1.8 + 0.3 * Math.sin(a.t * 12));
+    a.trail.unshift(a.group.position.clone());
+    a.trail.length = Math.min(a.trail.length, 26);
+    a.trail.forEach((p, i) => { const f = 1 - i / 26; G.fx.add(p, 0.55 * f + 0.05, GOLD, 0.7 * f * f, 0.5, false, 0.6); });
+    drawOrb(G, a, 1);
     if (k >= 1) {
+      const at = a.group.position.clone();
       a.stage = 'alive';
       a.t = 0;
       G.sfx.awaken();
-      a.burst = makeBurst(G, a.group.position.clone());
+      G.fx.burst(at, { n: 110, speed: 5.5, life: 1.7, size: 0.15, gravity: 1.8 });
       if (G.level.id === 'L6') {
         const p = loadProgress();
         if (!p.color) { p.color = true; saveProgress(p); }
-        G.colorAnim = { t: 0, from: getSaturation() };
+        if (getSaturation() < 1) G.colorAnim = { t: 0, center: at };
       }
     }
   } else if (a.stage === 'alive') {
     for (const d of G.displays) d.alive(a.t);
-    const s = Math.max(0, 1 - a.t / 0.6);
+    const s = Math.max(0, 1 - a.t / 0.6), p = a.group.position, w = a.t / 0.7;
     a.group.scale.setScalar(Math.max(0.001, s));
-    a.light.intensity = 10 * s;
-    if (a.burst) {
-      const arr = a.burst.geometry.attributes.position.array;
-      a.burst.userData.vel.forEach((v, i) => {
-        arr[i * 3] += v.x * dt; arr[i * 3 + 1] += v.y * dt; arr[i * 3 + 2] += v.z * dt;
-        v.multiplyScalar(0.97);
-        v.y -= 1.2 * dt;
-      });
-      a.burst.geometry.attributes.position.needsUpdate = true;
-      a.burst.material.opacity = Math.max(0, 1 - a.t / 1.6);
+    lightOrb(p, 1.35 * s + 1.1 * Math.max(0, Math.sin(Math.min(1, a.t / 2.6) * Math.PI)));
+    if (w < 1) { // flash and an opening ring
+      const open = 1 - (1 - w) * (1 - w), late = Math.max(0, (w - 0.18) / 0.82);
+      G.fx.add(p, 1.2 + 3.2 * w, GOLD, 1.8 * (1 - w) * (1 - w), 0, true);
+      G.fx.add(p, 0.6 + 3.9 * open, GOLD, 1.5 * (1 - w), 0.075 * (1 - 0.7 * w), true, 0.6, KIND.RING, 0.4);
+      if (late > 0) G.fx.add(p, 0.4 + 2.5 * (1 - (1 - late) * (1 - late)), CREAM, 1.1 * (1 - late), 0.05 * (1 - 0.6 * late), true, 0.3, KIND.RING, 2.6);
     }
     if (a.t >= 2.8) finishLevel(G);
   }
@@ -381,7 +339,9 @@ function finishLevel(G) {
   const a = G.awaken;
   a.stage = 'card';
   a.group.parent?.remove(a.group);
-  if (a.burst) a.burst.parent?.remove(a.burst);
+  disposeTree(a.group);
+  a.group = null;
+  lightOrb(null, 0);
   for (const d of G.displays) d.endAlive();
   const lv = G.level;
   const time = (performance.now() - G.stats.start) / 1000;
@@ -429,42 +389,27 @@ export function startGhost(G) {
   pg.position.set(P[0], P[1], G.frontZ - 0.05);
   const pw = createPower(lv.power.type);
   pw.traverse((o) => {
-    if (!o.isMesh) return;
-    if (o.userData.isPowerHit) { o.visible = false; return; }
-    o.material = ghostMaterial; o.renderOrder = 20; o.castShadow = false;
+    if (!o.isMesh || o.userData.isPowerHit) return;
+    o.material.dispose();
+    o.material = ghostPaint({ pal: 'brass' }); o.renderOrder = 20; o.castShadow = false; o.receiveShadow = false;
   });
   pg.add(pw);
   group.add(pg);
-  // screen-wide veil in front of the camera; the ghosts draw on top of it (depthTest off)
-  const dim = new THREE.Mesh(
-    new THREE.PlaneGeometry(4, 4),
-    new THREE.MeshBasicMaterial({ color: 0x0e1218, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false }),
-  );
-  dim.renderOrder = 15;
-  dim.frustumCulled = false;
-  group.add(dim);
-  placeVeil(G, dim);
+  const veil = createVeil();
+  group.add(veil);
   let wmin = Infinity;
   for (const d of displays) { const w = Math.abs(ev.omega[d.shaft] || 0); if (w > 1e-9) wmin = Math.min(wmin, w); }
   const revs = Math.min(8, Math.max(2, Number.isFinite(wmin) ? 2 / wmin : 2));
   const angles = {};
-  G.ghostView = { t: 0, revs, speed: 1, group, displays, ev, at, gait, angles, pg, dim };
+  G.ghostView = { t: 0, revs, speed: 1, group, displays, ev, at, gait, angles, pg, veil };
+  showOutputs(G, false);
   G.tele.log('ghostView');
-}
-
-function placeVeil(G, dim) {
-  const cam = G.camera;
-  const fwd = new THREE.Vector3();
-  cam.getWorldDirection(fwd);
-  dim.position.copy(cam.position).addScaledVector(fwd, 1);
-  dim.quaternion.copy(cam.quaternion);
-  dim.scale.setScalar(Math.max(1, cam.aspect));
 }
 
 function updateGhost(G, dt) {
   const gv = G.ghostView;
   gv.t += dt;
-  placeVeil(G, gv.dim);
+  gv.veil.userData.fade(easeInOut(Math.min(1, gv.t / 0.35)));
   const theta = Math.max(0, gv.t - 0.3) * gv.speed;
   for (const s of G.level.shafts) gv.angles[s.id] = (gv.ev.omega[s.id] || 0) * Math.min(theta, gv.revs);
   const S = {
@@ -482,8 +427,15 @@ export function endGhost(G) {
   const gv = G.ghostView;
   if (!gv) return;
   gv.group.parent?.remove(gv.group);
-  releaseMaterials(gv.group);
+  disposeTree(gv.group);
   G.ghostView = null;
+  showOutputs(G, true);
+}
+
+// the demo stands in for the real output objects and handle; showing both would read as two machines
+function showOutputs(G, on) {
+  for (const d of G.displays) d.group.visible = on;
+  G.power.visible = on;
 }
 
 // ---------------------------------------------------------------- revolution counters
@@ -513,7 +465,8 @@ export function updateLabels(G) {
     if (hidden || p.z > 1) { el.style.display = 'none'; continue; }
     el.style.display = '';
     el.style.transform = `translate(-50%, -100%) translate(${((p.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-p.y * 0.5 + 0.5) * h).toFixed(1)}px)`;
-    el.textContent = `${c.name} ${v.toFixed(1)} 圈`;
+    const text = `${c.name}<b>${v.toFixed(1)}</b>圈`;
+    if (el.dataset.text !== text) { el.innerHTML = text; el.dataset.text = text; }
     el.classList.toggle('ghost', !!G.ghostView);
   }
 }

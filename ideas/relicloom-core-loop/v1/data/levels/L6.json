@@ -1,0 +1,19 @@
+{
+ "id": "L6",
+ "title": "机械花（修理）",
+ "chapter": "CH03",
+ "teaches": ["cam", "dwell", "ratio", "disassemble"],
+ "goalText": "这朵花开得太急了。让它慢慢绽放：开到最大时停一停再合上；摇柄转 2 圈，花开合 1 次。",
+ "worldGain": "美",
+ "layers": 2,
+ "shafts": [{"id": "P", "pos": [0, 0]}, {"id": "C", "pos": [3, 0]}],
+ "power": {"shaft": "P", "type": "handCrank", "dir": "cw"},
+ "fixed": [],
+ "slots": [{"id": "p0", "shaft": "P", "layer": 0}, {"id": "c0", "shaft": "C", "layer": 0}, {"id": "c1", "shaft": "C", "layer": 1}],
+ "tray": ["gear_z8", "gear_z16", "cam_dwell", "cam_egg", "cam_dwell_small"],
+ "initial": [{"slot": "p0", "part": "gear_z12", "rot": 0}, {"slot": "c0", "part": "gear_z12", "rot": 0}, {"slot": "c1", "part": "cam_double", "rot": 0}],
+ "drivens": [{"type": "follower", "id": "stem", "shaft": "C", "layer": 1, "axisDeg": 90, "d0": 1.0, "travel": 0.9}],
+ "display": [{"type": "flower", "driven": "stem", "fullOpenLift": 0.8}],
+ "goal": {"evalInputRevs": 2, "predicates": [{"type": "cycles", "driven": "stem", "perInputRevs": 2, "count": 1}, {"type": "peakLift", "driven": "stem", "min": 0.76}, {"type": "dwell", "driven": "stem", "above": 0.72, "minFraction": 0.3}]},
+ "solution": [{"slot": "p0", "part": "gear_z8", "rot": 0}, {"slot": "c0", "part": "gear_z16", "rot": 0}, {"slot": "c1", "part": "cam_dwell", "rot": 0}]
+}

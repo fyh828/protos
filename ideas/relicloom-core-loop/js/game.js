@@ -2,9 +2,14 @@
 // and the frame loop. Running, results, the awakening and the goal ghost live in run.js.
 import * as THREE from 'three';
 import * as Lg from './logic.js';
-import { createRenderer, Rig, buildBench, setSaturation, releaseMaterials, STATE, TRAY_TILT } from './scene.js';
-import { createPartMesh, createGhostMesh, setTint, createShaft, createBearing, createCollar, createSlotHit, createPower } from './meshes.js';
+import { createRenderer, fitLight, Rig } from './scene.js';
+import { STATE, WORLD, setSaturation, setTint, disposeTree } from './paint.js';
+import { createPartMesh, createGhostMesh, partBounds, createShaft, createBearing, createCollar, createSlotHit, createPower } from './meshes.js';
 import { createDisplay, displayExtent } from './displays.js';
+import { buildStage, stageMetrics, packTray, TRAY_TILT } from './stage.js';
+import { createBackdrop } from './backdrop.js';
+import { Fx, WARM, CREAM } from './fx.js';
+import { Thumbs } from './thumbs.js';
 import { Sfx } from './audio.js';
 import { Telemetry } from './telemetry.js';
 import * as Run from './run.js';
@@ -52,11 +57,24 @@ async function loadData() {
   G.expected = expected;
 }
 
+// the page keeps its loading state, so no dead buttons show around the message
+function bootFailed(msg) {
+  document.getElementById('loader')?.remove();
+  UI.fatal(msg);
+}
+
 async function boot() {
   const canvas = document.getElementById('c');
-  const r = createRenderer(canvas);
-  Object.assign(G, r);
+  try {
+    Object.assign(G, createRenderer(canvas));
+  } catch {
+    bootFailed('浏览器没能启动三维画面（需要 WebGL 2）。请换用新版 Chrome、Edge 或 Firefox，并确认硬件加速是打开的。');
+    return;
+  }
   G.rig = new Rig(G.camera);
+  G.backdrop = createBackdrop();
+  G.fx = new Fx();
+  G.scene.add(G.backdrop.mesh, G.fx.mesh);
   resize();
   window.addEventListener('resize', resize);
   setSaturation(loadProgress().color ? 1 : 0.35);
@@ -74,24 +92,28 @@ async function boot() {
   try {
     await loadData();
   } catch (e) {
-    UI.fatal('关卡数据加载失败：请用本地静态服务器打开（python3 -m http.server），不要直接双击文件。\n' + e.message);
+    bootFailed('关卡数据加载失败：请用本地静态服务器打开（python3 -m http.server），不要直接双击文件。\n' + e.message);
     return;
   }
   const start = url.get('level') && G.levels[url.get('level')] ? url.get('level') : 'L1';
   G.urlLevel = url.get('level') && G.levels[url.get('level')] ? start : null;
   loadLevel(start, { silent: true });
+  G.thumbs = new Thumbs(G);
   openMenu();
   if (G.params.debug) window.__relicApi = debugApi;
   if (G.params.debug) import('./debug.js').then((m) => m.initDebug(G, debugApi)).catch((e) => console.warn('debug panel failed', e));
   G.last = performance.now();
-  requestAnimationFrame(frame);
+  frame(G.last); // compiles the shaders, so the first thing shown is a finished picture
+  await Promise.race([G.backdrop.ready, new Promise((r) => setTimeout(r, 3000))]); // painted sky, or go on without it
+  document.body.classList.remove('loading');
 }
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  G.renderer.setSize(w, h, false);
+  G.pipeline.resize(w, h);
   G.camera.aspect = w / h;
   G.camera.updateProjectionMatrix();
+  if (G.level) placeCamera(0);
 }
 
 export function openMenu() {
@@ -115,64 +137,71 @@ function levelFrame(lv) {
   return f;
 }
 
-function trayLayout(lv, items) {
-  const maxW = 24;
-  let x = 0, rowD = 0, z = 0, widest = 0;
-  const rows = [];
-  let row = [];
-  for (const it of items) {
-    const w = 2 * it.def.R + 0.7;
-    if (x + w > maxW && row.length) { rows.push({ row, d: rowD, z }); z += rowD; x = 0; rowD = 0; row = []; }
-    row.push({ it, x: x + w / 2 });
-    x += w; widest = Math.max(widest, x); rowD = Math.max(rowD, w);
-  }
-  if (row.length) rows.push({ row, d: rowD, z });
-  const w = Math.max(widest + 1.0, 9), d = z + rowD + 0.8;
-  for (const r of rows) {
-    const rowW = r.row.reduce((m, e) => Math.max(m, e.x + (2 * e.it.def.R + 0.7) / 2), 0);
-    for (const e of r.row) {
-      e.it.home = new THREE.Vector3(-rowW / 2 + e.x, 0.24 + 0.2, -(0.4 + r.z + r.d / 2));
-    }
-  }
-  return { w, d };
+// how a part lies in its tray cell: centred by its outline, whatever way it was last turned
+const cellSide = (def) => { if (def.kind === 'gear') return 2 * def.R; const b = partBounds(def); return Math.max(b.maxX - b.minX, b.maxY - b.minY); };
+function trayHome(it) {
+  const b = partBounds(it.def), a = it.rot * DEG, c = Math.cos(a), s = Math.sin(a);
+  const mx = (b.minX + b.maxX) / 2, my = (b.minY + b.maxY) / 2;
+  return new THREE.Vector3(it.cell.x - (mx * c - my * s), G.bench.traySurfaceY + 0.26, -it.cell.y + (mx * s + my * c));
 }
 
-// Camera distance and target so every corner fits in view (with room for the HUD).
+// Camera distance and target so every corner fits between the HUD margins (fractions of the
+// window). A squarish window has no room beside the slab, so the goal card gets a strip on top.
+const MARGIN = { top: 0.045, bottom: 0.115, side: 0.035 };
+const VIEW = { az: -13 * DEG, el: 24 * DEG }; // default view: turned and raised enough to see every empty slot
+const topMargin = () => MARGIN.top + 0.105 * THREE.MathUtils.smoothstep(1.62 - G.camera.aspect, 0, 0.26);
 function fitView(corners, az, el, margin, target) {
   const c = target ? target.clone() : new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3());
   const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
-  const up = new THREE.Vector3().crossVectors(dir, right);
-  const tv = Math.tan((G.camera.fov / 2) * DEG) * 0.86;
-  const th = tv * G.camera.aspect * 0.9;
-  // shift the target so the box is centred on screen, then find the distance
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for (const p of corners) {
-    const d = p.clone().sub(c);
-    minX = Math.min(minX, d.dot(right)); maxX = Math.max(maxX, d.dot(right));
-    minY = Math.min(minY, d.dot(up)); maxY = Math.max(maxY, d.dot(up));
-  }
-  if (!target) c.addScaledVector(right, (minX + maxX) / 2).addScaledVector(up, (minY + maxY) / 2);
+  const up = new THREE.Vector3().crossVectors(dir, right), tan = Math.tan((G.camera.fov / 2) * DEG);
+  const top = topMargin(), tv = tan * (1 - top - MARGIN.bottom), th = tan * G.camera.aspect * (1 - 2 * MARGIN.side);
+  const pts = corners.map((p) => { const d = p.clone().sub(c); return [d.dot(right), d.dot(up), d.dot(dir)]; });
   let dist = 1;
-  for (const p of corners) {
-    const d = p.clone().sub(c);
-    const x = Math.abs(d.dot(right)), y = Math.abs(d.dot(up)), z = d.dot(dir);
-    dist = Math.max(dist, x / th + z, y / tv + z);
+  for (let pass = 0; pass < 6; pass++) { // recentre on what perspective actually shows
+    dist = 1;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [x, y, z] of pts) dist = Math.max(dist, Math.abs(x) / th + z, Math.abs(y) / tv + z);
+    if (target) break;
+    for (const [x, y, z] of pts) { const k = dist / (dist - z); x0 = Math.min(x0, x * k); x1 = Math.max(x1, x * k); y0 = Math.min(y0, y * k); y1 = Math.max(y1, y * k); }
+    const sx = (x0 + x1) / 2, sy = (y0 + y1) / 2;
+    c.addScaledVector(right, sx).addScaledVector(up, sy);
+    for (const p of pts) { p[0] -= sx; p[1] -= sy; }
   }
-  return { az, el, dist: dist * margin, target: c };
+  dist *= margin;
+  if (!target) c.addScaledVector(up, -(MARGIN.bottom - top) * tan * dist);
+  return { az, el, dist, target: c };
 }
 
-function mechCorners(f, bench) {
+function mechCorners(f) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   return [V(f.minX - 1, f.minY - 0.6, 0), V(f.maxX + 1, f.minY - 0.6, 0), V(f.minX - 1, f.maxY + 0.5, 0), V(f.maxX + 1, f.maxY + 0.5, 0),
     V(f.minX - 1, f.minY, 3), V(f.maxX + 1, f.maxY, 3)];
 }
 
+// presets fitted to the slab and the tray; refitted when the window changes shape
+function placeCamera(dur) {
+  const f = G.frame, mid = new THREE.Vector3((f.minX + f.maxX) / 2, (f.minY + f.maxY) / 2, 0.8);
+  G.rig.setPresets({
+    1: fitView(G.bench.corners, VIEW.az, VIEW.el, 1.0),
+    2: fitView(mechCorners(f), 58 * DEG, 14 * DEG, 1.05, mid),
+    3: fitView(G.bench.corners, -4 * DEG, 76 * DEG, 1.0),
+  });
+  G.rig.minDist = G.rig.presets[1].dist * 0.32; G.rig.maxDist = G.rig.presets[1].dist * 1.7;
+  G.rig.animateTo(G.rig.presets[1], dur);
+}
+
+// Drawn depth of a part. Every shaft sits a hair further forward than the one before, so teeth
+// that overlap in a jam or a preview never share a plane and flicker.
+const partZ = (shaft, layer) => Lg.layerZ(layer) + 0.006 * G.level.shafts.findIndex((s) => s.id === shaft);
+
 function teardown() {
   if (!G.root) return;
   Run.abortAll(G);
   G.scene.remove(G.root);
-  releaseMaterials(G.root);
+  disposeTree(G.root);
+  for (const t of G.bench.group.userData.textures) t.dispose();
+  G.fx.clear();
   G.root = null;
   G.tweens = [];
   G.held = null;
@@ -193,20 +222,22 @@ export function loadLevel(id, opts = {}) {
   G.frame = frame;
   G.frontZ = Lg.layerZ(lv.layers - 1) + 0.2 + 0.3;
 
-  // physical items: tray parts plus preassembled parts, tray order shuffled by level id
-  const metalRnd = Lg.mulberry32(Lg.hashString(id + ':metal'));
+  // physical items: tray parts plus preassembled parts, tray order shuffled by level id.
+  // Brass or steel is decoration, never a hint; this seed just happens to mix them well.
+  const metalRnd = Lg.mulberry32(Lg.hashString(id + ':metal592'));
   const pool = [...lv.tray.map((p) => ({ part: p, initial: null })), ...lv.initial.map((i) => ({ part: i.part, initial: i }))];
   const shuffled = Lg.seededShuffle(pool.map((e, i) => ({ ...e, uid: i })), id);
   G.items = shuffled.map((e) => ({
     uid: e.uid, part: e.part, def: lv.parts[e.part], metal: metalRnd() < 0.5 ? 'brass' : 'steel',
-    where: 'tray', slot: null, rot: 0, initial: e.initial, mesh: null, ghost: null, home: null, angle: 0,
+    where: 'tray', slot: null, rot: 0, initial: e.initial, mesh: null, ghost: null, cell: null,
   }));
-  const tray = trayLayout(lv, G.items);
-  const bench = buildBench(frame, tray);
+  const tray = packTray(G.items.map((it) => cellSide(it.def)), (t) => fitView(stageMetrics(frame, t).corners, VIEW.az, VIEW.el, 1).dist);
+  G.items.forEach((it, i) => { it.cell = tray.cells[i]; });
+  const bench = buildStage(frame, tray, Lg.hashString(id) % 1000 + 1);
   G.bench = bench;
   root.add(bench.group);
-  G.sun.target.position.set(bench.cx, bench.tableY, 3);
-  G.sun.position.set(bench.cx - 9, bench.tableY + 22, 26);
+  const box = new THREE.Box3().setFromPoints(bench.corners), ball = box.getBoundingSphere(new THREE.Sphere());
+  fitLight(G.sun, ball.center, ball.radius + 1.5);
 
   // shafts, bearings, slots
   G.shaftGroups = {}; G.shaftMeshes = {}; G.slots = {};
@@ -240,28 +271,28 @@ export function loadLevel(id, opts = {}) {
   G.shaftGroups[lv.power.shaft].add(G.power);
   // fixed parts
   const fixedRnd = Lg.mulberry32(Lg.hashString(id + ':fixed'));
-  G.fixed = lv.fixed.map((f) => {
-    const mesh = createPartMesh(lv.parts[f.part], fixedRnd() < 0.5 ? 'brass' : 'steel');
-    mesh.position.z = Lg.layerZ(f.layer);
+  G.fixed = lv.fixed.map((f, i) => {
+    const mesh = createPartMesh(lv.parts[f.part], fixedRnd() < 0.5 ? 'brass' : 'steel', 300 + i);
+    mesh.position.z = partZ(f.shaft, f.layer);
     mesh.userData.pick = { kind: 'fixed', def: lv.parts[f.part] };
     G.shaftGroups[f.shaft].add(mesh);
     return { placed: { shaft: f.shaft, layer: f.layer, part: f.part, rot: 0, slot: null }, mesh };
   });
   // items: into the tray, or straight into their preassembled slot
   for (const it of G.items) {
-    it.mesh = createPartMesh(it.def, it.metal);
+    it.mesh = createPartMesh(it.def, it.metal, 200 + it.uid);
     it.mesh.userData.pick = { kind: 'item', item: it };
     if (it.initial) {
       it.rot = it.initial.rot || 0;
       mountItem(it, it.initial.slot, false);
     } else {
       bench.trayGroup.add(it.mesh);
-      it.mesh.position.copy(it.home);
-      it.mesh.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+      it.mesh.position.copy(trayHome(it));
+      it.mesh.quaternion.copy(LYING);
     }
   }
   // displays
-  const dctx = { level: lv, ghost: false, front: () => G.frontZ };
+  const dctx = { level: lv, ghost: false, front: () => G.frontZ, floorY: bench.tableY };
   G.displays = lv.display.map((d) => {
     const disp = createDisplay(d, dctx);
     root.add(disp.group);
@@ -273,16 +304,7 @@ export function loadLevel(id, opts = {}) {
   ];
   G.angles = Object.fromEntries(lv.shafts.map((s) => [s.id, 0]));
 
-  // camera: presets fitted to the backplate and the tray
-  const cx = (frame.minX + frame.maxX) / 2;
-  const mid = new THREE.Vector3(cx, (frame.minY + frame.maxY) / 2, 0.8);
-  G.rig.setPresets({
-    1: fitView(bench.corners, -14 * DEG, 27 * DEG, 1.0),
-    2: fitView(mechCorners(frame, bench), 58 * DEG, 14 * DEG, 1.05, mid),
-    3: fitView(bench.corners, -4 * DEG, 76 * DEG, 1.0),
-  });
-  G.rig.minDist = G.rig.presets[1].dist * 0.35; G.rig.maxDist = G.rig.presets[1].dist * 1.8;
-  G.rig.animateTo(G.rig.presets[1], 0);
+  placeCamera(0);
 
   G.stats = { start: performance.now(), runs: 0, rejects: 0, configs: new Set(), help: 0 };
   G.held = null;
@@ -400,7 +422,7 @@ function mountItem(it, slotId, animate) {
   it.where = 'slot';
   it.slot = slotId;
   const g = G.shaftGroups[sl.shaft];
-  const z = Lg.layerZ(sl.layer);
+  const z = partZ(sl.shaft, sl.layer);
   if (animate) {
     g.attach(it.mesh);
     it.mesh.position.set(0, 0, z + 0.9);
@@ -471,7 +493,7 @@ export function returnHeld() {
   it.where = 'tray';
   it.slot = null;
   G.bench.trayGroup.attach(it.mesh);
-  tweenTo(it.mesh, it.home, LYING, 0.25);
+  tweenTo(it.mesh, trayHome(it), LYING, 0.25);
   UI.hideTooltip();
 }
 
@@ -544,7 +566,7 @@ function evaluateCandidate(log) {
   // ghost at the real slot position
   const g = it.ghost;
   G.shaftGroups[sl.shaft].add(g);
-  g.position.set(0, 0, Lg.layerZ(sl.layer));
+  g.position.set(0, 0, partZ(sl.shaft, sl.layer));
   g.quaternion.identity();
   let ang = it.rot * DEG;
   if (it.def.kind === 'gear') {
@@ -557,8 +579,7 @@ function evaluateCandidate(log) {
     }
   }
   g.userData.body.rotation.z = ang;
-  g.userData.mat.color.setHex(G.cand.legal ? STATE.cyan : STATE.red);
-  g.userData.mat.opacity = G.cand.legal ? 0.5 : 0.55;
+  g.userData.setLegal(G.cand.legal);
   g.visible = true;
   for (const v of vs) {
     const other = v.a === all.length - 1 ? v.b : v.a;
@@ -653,7 +674,7 @@ function heldFollow(dt) {
   const it = G.held;
   const ray = G.ray.ray;
   const p = new THREE.Vector3();
-  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(G.frontZ + 1));
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(G.frontZ + 1.7)); // just in front of the outputs
   let lying = false;
   if (!ray.intersectPlane(plane, p) || p.y < G.bench.tableY + 0.9) {
     const n = new THREE.Vector3(0, Math.cos(TRAY_TILT), Math.sin(TRAY_TILT));
@@ -698,6 +719,7 @@ function bindInput(canvas) {
     if (e.button === 0) G.ldown = true;
   });
   window.addEventListener('pointermove', (e) => {
+    G.rig.leanTo((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     if (G.rdrag) {
       const dx = e.clientX - G.rdrag.x, dy = e.clientY - G.rdrag.y;
       G.rdrag.moved += Math.abs(dx) + Math.abs(dy);
@@ -771,7 +793,7 @@ function applyTints() {
   if (G.hoverObj) want.set(G.hoverObj, [STATE.cyan, 0.35]);
   for (const o of G.conflictObjs) want.set(o, [STATE.red, 0.75]);
   if (G.run && G.run.jamObjs && G.run.theta > 0.15) {
-    const k = 0.35 + 0.35 * Math.sin(G.t * 14);
+    const k = 0.5 + 0.3 * Math.sin(G.t * 9);
     for (const o of G.run.jamObjs) want.set(o, [STATE.red, k]);
   }
   for (const o of G.tintables) {
@@ -786,13 +808,15 @@ function applyTints() {
 
 // ---------------------------------------------------------------- frame loop
 function frame(now) {
-  const dt = Math.min(0.05, (now - G.last) / 1000);
+  const raw = now - G.last, dt = Math.min(0.05, raw / 1000);
   G.last = now;
   G.t += dt;
+  WORLD.uTime.value = G.t;
+  G.fx.begin();
   if (G.level) {
+    G.rig.update(dt);
     G.ray.setFromCamera(G.mouse, G.camera);
     updateTweens(dt);
-    G.rig.update(dt);
     // parts ease toward their own angle (R rotation, gear tooth phase)
     for (const it of G.items) {
       const b = it.mesh.userData.body, tgt = it.mesh.userData.bodyTarget ?? 0;
@@ -810,14 +834,24 @@ function frame(now) {
       part: (shaft, layer) => G.cache.at.get(shaft + '|' + layer) || null,
       gait: G.cache.gait,
       dt, t: G.t,
-      onBell: () => G.sfx.bell(),
+      onBell: (p) => { G.sfx.bell(); G.fx.burst(p, { n: 16, speed: 3, life: 0.6, size: 0.1, gravity: 0.5, colors: [CREAM, WARM] }); },
     };
     for (const d of G.displays) d.update(S);
     applyTints();
     Run.updateLabels(G);
     UI.updateHint(G);
+    G.fx.update(dt);
+    G.fx.motes(G.t, { minX: G.bench.left - 5, maxX: G.bench.right + 5, minY: G.bench.lowY, maxY: G.bench.top + 1 });
   }
-  G.renderer.render(G.scene, G.camera);
+  G.fx.end();
+  G.backdrop.update(G.camera, G.rig);
+  const soft = G.menuOpen ? 1 : 0, k = Math.min(1, dt * 6);
+  G.pipeline.blur += (soft - G.pipeline.blur) * k;
+  G.pipeline.dim += (soft * 0.22 - G.pipeline.dim) * k;
+  if (G.pipeline.blur < 0.002) G.pipeline.blur = 0;
+  G.pipeline.render(G.scene, G.camera);
+  G.pipeline.adapt(raw);
+  if (G.menuOpen && G.thumbs && G.t > 0.1) { const id = G.thumbs.step(); if (id) UI.setThumb(id, G.thumbs.url[id]); }
   requestAnimationFrame(frame);
 }
 
@@ -846,7 +880,7 @@ const debugApi = {
       G.slots[sl.id].item = null;
       it.where = 'tray'; it.slot = null;
       G.bench.trayGroup.attach(it.mesh);
-      it.mesh.position.copy(it.home); it.mesh.quaternion.copy(LYING);
+      it.mesh.position.copy(trayHome(it)); it.mesh.quaternion.copy(LYING);
     }
     refreshCache();
   },
@@ -856,4 +890,4 @@ const debugApi = {
   setSpecs(v) { G.params.showSpecs = v; },
 };
 
-boot();
+boot().catch((e) => { console.error(e); bootFailed('启动失败，请刷新页面再试。\n' + e.message); });

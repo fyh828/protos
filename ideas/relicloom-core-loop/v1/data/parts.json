@@ -1,0 +1,13 @@
+{
+ "gear_z8": {"name": "齿轮 · 8 齿", "kind": "gear", "z": 8},
+ "gear_z12": {"name": "齿轮 · 12 齿", "kind": "gear", "z": 12},
+ "gear_z16": {"name": "齿轮 · 16 齿", "kind": "gear", "z": 16},
+ "gear_z24": {"name": "齿轮 · 24 齿", "kind": "gear", "z": 24},
+ "crank_s": {"name": "曲柄 · 短", "kind": "crank", "rc": 0.5},
+ "crank_m": {"name": "曲柄 · 中", "kind": "crank", "rc": 1.0},
+ "crank_l": {"name": "曲柄 · 长", "kind": "crank", "rc": 1.5},
+ "cam_egg": {"name": "凸轮 · 蛋形", "kind": "cam", "profile": "egg", "rb": 1.0, "h": 0.8},
+ "cam_double": {"name": "凸轮 · 双峰", "kind": "cam", "profile": "double", "rb": 1.0, "h": 0.8},
+ "cam_dwell": {"name": "凸轮 · 停歇", "kind": "cam", "profile": "dwell", "rb": 1.0, "h": 0.8},
+ "cam_dwell_small": {"name": "凸轮 · 小停歇", "kind": "cam", "profile": "dwell", "rb": 1.0, "h": 0.4}
+}
